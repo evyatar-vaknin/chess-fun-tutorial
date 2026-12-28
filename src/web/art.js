@@ -1,0 +1,36 @@
+// Piece drawings and icons, as SVG
+export const svg = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
+const line = d => svg(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+export const STAR = '<path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z" fill="#f4cf3e" stroke="#7a5a00" stroke-width="1" stroke-linejoin="round"/>';
+// Original piece drawings, on a 45×45 canvas
+const BASE = '<path d="M9 37h27v4H9z"/>';
+const SHAPE = {
+  P: '<circle cx="22.500" cy="13" r="5.500"/><path d="M18 19h9c0 6 1.500 9 6 14H12c4.500-5 6-8 6-14z"/><path d="M15.500 17.500h14v3h-14z"/><path d="M11 33h23v4H11z"/>' + BASE,
+  R: '<path d="M9 8h5v4h4.500V8h8v4H31V8h5v9l-4 3.500H13L9 17z"/><path d="M13.500 20.500h18l1.300 12.500H12.200z"/><path d="M10.500 33h24v4h-24z"/>' + BASE,
+  B: '<circle cx="22.500" cy="7" r="2.700"/><path d="M22.500 10c-5.500 4-9 9-9 14 0 3 1.500 5.500 3.500 7h11c2-1.500 3.500-4 3.500-7 0-5-3.500-10-9-14z"/><path d="M22.500 15.500v9M18 20h9" fill="none"/><path d="M14 31h17l2 6H12z"/>' + BASE,
+  N: '<path d="M13 37c-.5-8 7-10 7-16.500-3 .5-4.500 4-8 5-2.500.7-4.500-1.500-4-4l5.500-9.500L14.500 5l5 4c9-.5 15 6 15 15 0 5-1.500 9-1.500 13z"/><path d="M24 12.500c4.500 2 6.500 6 6.500 11" fill="none"/><circle cx="17.500" cy="15" r="1.300" fill="#2b2119"/>' + BASE,
+  Q: '<path d="M11 31L7 14l7.500 8 2-12 6 11 6-11 2 12 7.500-8-4 17z"/><circle cx="7" cy="12" r="2.500"/><circle cx="16.500" cy="8" r="2.500"/><circle cx="28.500" cy="8" r="2.500"/><circle cx="38" cy="12" r="2.500"/><path d="M11 31h23v6H11z"/>' + BASE,
+};
+export const pieceArt = t => svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${SHAPE[t]}</g>`, '0 0 45 45');
+export const blackArt = t => svg(`<g fill="#24201d" stroke="#f1dcb8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${SHAPE[t].replace('#2b2119', '#f1dcb8')}</g>`, '0 0 45 45');
+// Disc: a red ring if it captures
+export const discArt = eats => svg(`<circle cx="22.500" cy="22.500" r="20" fill="#1d1b1a" stroke="${eats ? '#e5483f' : '#000'}" stroke-width="${eats ? 3.500 : 1}"/><circle cx="22.500" cy="22.500" r="13.500" fill="none" stroke="#6b6460" stroke-width="1.800"/><circle cx="22.500" cy="22.500" r="7.500" fill="none" stroke="#4b4542" stroke-width="1.500"/>`, '0 0 45 45');
+export const foeArt = (type, eats) => type === 'K' ? discArt(eats) : blackArt(type);
+export const mixArt = svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(-1 2) scale(.62)">${SHAPE.R}</g><g transform="translate(18 15) scale(.62)">${SHAPE.N}</g></g>`, '0 0 45 45');
+export const ICON = {
+  undo: line('M9 5L4 10l5 5M4.500 10H14a5.500 5.500 0 010 11h-3'),
+  again: line('M20 12a8 8 0 11-2.600-5.900M20 3v5h-5'),
+  bulb: svg('<path d="M12 2.500a6.700 6.700 0 00-4 12c.8.700 1.200 1.500 1.200 2.500h5.600c0-1 .4-1.800 1.200-2.500a6.700 6.700 0 00-4-12z" fill="#f4cf3e" stroke="currentColor" stroke-width="1.600"/><path d="M9.500 19.500h5M10.500 22h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  menu: svg('<g fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></g>'),
+  soundOn: svg('<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.500a5 5 0 010 7M18.500 5.500a9 9 0 010 13" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),
+  soundOff: svg('<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5" stroke="#d8342c" stroke-width="2.600" stroke-linecap="round"/>'),
+  log: line('M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'),
+  gear: svg('<g fill="none" stroke="currentColor"><circle cx="12" cy="12" r="6" stroke-width="3.200"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4M4.600 4.600l2.800 2.800M16.600 16.600l2.800 2.800M4.600 19.400l2.800-2.800M16.600 7.400l2.800-2.800" stroke-width="3"/></g>'),
+  next: svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'),
+  prev: svg('<path d="M17 4L4 12l13 8z" fill="currentColor"/>'),
+  first: svg('<path d="M20 4L9 12l11 8zM4 4h3v16H4z" fill="currentColor"/>'),
+  last: svg('<path d="M4 4l11 8-11 8zM17 4h3v16h-3z" fill="currentColor"/>'),
+  edit: line('M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4'),
+  custom: line('M12 4v16M4 12h16'),
+  close: line('M6 6l12 12M18 6L6 18'),
+};

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24483f">
+<title>Chess Fun Tutorial</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div class="bar" id="top">
+    <button class="btn" id="btnMenu" aria-label="Choose a level"></button>
+    <button class="btn" id="btnSound"></button>
+    <button class="btn" id="btnGear" aria-label="Settings, hold for three seconds"></button>
+  </div>
+  <div id="frame">
+    <div id="board"></div>
+    <div id="end" hidden><div id="endPic"></div><div class="row" id="endBtns"></div></div>
+    <div id="setup" hidden></div>
+  </div>
+  <div class="bar" id="tools">
+    <button class="btn" id="btnUndo" aria-label="Undo move"></button>
+    <button class="btn" id="btnAgain" aria-label="Restart level"></button>
+    <button class="btn" id="btnBulb" aria-label="Show moves for one turn"></button>
+    <button class="btn" id="btnLog" aria-label="Move log"></button>
+  </div>
+  <div id="log">
+    <div id="moves"></div>
+    <div id="nav">
+      <button id="navFirst" aria-label="To the start"></button><button id="navPrev" aria-label="Previous move"></button>
+      <button id="navNext" aria-label="Next move"></button><button id="navLast" aria-label="Back to the game"></button>
+      <button id="logClose" aria-label="Close"></button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" role="dialog" aria-label="Choose a level" hidden>
+  <div id="chapters"></div>
+  <div id="levels"></div>
+  <button class="btn" id="menuClose" aria-label="Close"></button>
+</div>
+
+<div id="settings" hidden>
+  <div id="sheet" role="dialog" aria-label="Settings">
+    <h2>Parent settings</h2>
+    <label class="opt">Show possible moves<input type="checkbox" id="sMoves"></label>
+    <label class="opt">Mark risky squares<input type="checkbox" id="sRisk"></label>
+    <label class="opt">Undos per level
+      <select id="sUndo"><option value="inf">Unlimited</option><option value="3">3</option><option value="0">Off</option></select>
+    </label>
+    <div class="acts"><button id="sClose">Close</button><button id="sReset">Reset progress</button></div>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
