@@ -1,24 +1,27 @@
 // The screen: drawing, input, sounds and saving. The rules themselves live in rules/
-import { CHAPTERS, CUSTOM } from '../rules/levels.js';
+import { HOMES, FOES } from '../rules/levels.js';
 import { Engine } from '../rules/engine.js';
-import { svg, STAR, pieceArt, blackArt, discArt, foeArt, mixArt, ICON } from './art.js';
+import { svg, STAR, pieceArt, pairArt, foeArt, ICON } from './art.js';
 
 const $ = id => document.getElementById(id);
 
 /* ---------- Saving on the device ---------- */
 const KEY = 'chess-kid-v1';
 const DEFAULTS = { showMoves: true, showRisk: true, sound: true, undo: 'inf' };
-const save = { levels: 4, chapter: 'R', level: 0, done: [], settings: { ...DEFAULTS }, custom: { pieces: { R: 1 }, discs: { K: 1 }, eats: false, built: null }, game: null };
-const levelsOf = ch => ch === 'C' ? (save.custom.built ? [save.custom.built] : []) : (CHAPTERS.find(c => c.id === ch) || { levels: [] }).levels;
+const copy = m => ({ pieces: { ...m.pieces }, foe: m.foe });
+const START = { pieces: { R: 1 }, foe: 'K' };
+// version changes when the saved stars no longer fit the levels. level counts from 0, and the one after the last step is
+// random. layout is the seed that rebuilds a random level
+const save = { version: 5, match: copy(START), level: 0, layout: '', done: [], settings: { ...DEFAULTS }, game: null };
+const stepCount = match => Engine.stepsOf(match).length;
+const isMatch = m => !!m && FOES.some(f => f.id === m.foe) && !!m.pieces && Object.keys(HOMES).some(t => m.pieces[t]);
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s) {
-    if (s.custom) Object.assign(save.custom, s.custom);
-    const same = s.levels === save.levels;         // In earlier versions the numbers meant different levels
-    const ch = same || s.chapter === 'C' ? s.chapter : 'R';
-    if ((same || ch === 'C') && levelsOf(ch)[s.level]) { save.chapter = ch; save.level = s.level; }
-    if (same && Array.isArray(s.done)) save.done = s.done;
-    if (same) save.game = s.game || null;
+    if (s.version === save.version && isMatch(s.match) && s.level >= 0 && s.level <= stepCount(s.match)) {
+      Object.assign(save, { match: copy(s.match), level: s.level, layout: s.layout || '', game: s.game || null });
+      if (Array.isArray(s.done)) save.done = s.done;
+    }
     Object.assign(save.settings, s.settings);
   }
 } catch (e) { /* No storage available: play without saving */ }
@@ -48,8 +51,9 @@ function play(what) {
 }
 
 /* ---------- Game state ---------- */
-let menu = null;                             // The chapter shown in the level menu, or null when the menu is closed
-let setup = false, seed, plies, undosUsed, selected, bulb, busy, view, pending = null;
+let menu = null, draft;                      // The open menu screen: 'pieces', 'foe' or 'levels'. null when the menu is closed
+                                             // draft is the match being chosen. The running game changes only when a level starts
+let seed, plies, undosUsed, selected, bulb, busy, view, pending = null;
 // plies[i] = { side, move, text, pos }, where pos is the position after the move
 let first;                                   // The starting position
 const posAt = i => i < 0 ? first : plies[i].pos;
@@ -66,12 +70,14 @@ function runPending() {
 }
 const stopTimers = () => { if (pending) clearTimeout(pending.timer); pending = null; busy = false; };
 
-function newGame(chapter, level) {
+function newGame(match, level, layout) {
   stopTimers();
-  setup = false; menu = null;
-  save.chapter = chapter; save.level = level; save.game = null; store();
+  menu = null;
+  const random = level >= stepCount(match);
+  save.layout = random ? layout || Math.random().toString(36).slice(2) : '';
+  save.match = copy(match); save.level = level; save.game = null; store();
   seed = Math.random().toString(36).slice(2);
-  first = Engine.start(levelsOf(chapter)[level]);
+  first = Engine.start(Engine.level(match, level, save.layout));
   plies = []; undosUsed = 0; selected = null; bulb = false; view = null;
   buildPieces(); render();
 }
@@ -96,21 +102,16 @@ function childMove(m) {
 function finish() {
   busy = false;
   if (Engine.outcome(live()) === 'win') {
-    const id = save.chapter + (save.level + 1);
-    if (save.chapter !== 'C' && !save.done.includes(id)) save.done.push(id);
+    const id = starId(save.match, save.level);
+    if (save.level < stepCount(save.match) && !save.done.includes(id)) save.done.push(id);
     store(); play('win');
   }
   render();
 }
-const again = () => newGame(save.chapter, save.level);
-// The next level: in this chapter, or the start of the next chapter if this one is finished
-function nextLevel() {
-  if (save.chapter === 'C') return null;
-  if (levelsOf(save.chapter)[save.level + 1]) return [save.chapter, save.level + 1];
-  const c = CHAPTERS[CHAPTERS.findIndex(x => x.id === save.chapter) + 1];
-  return c ? [c.id, 0] : null;
-}
-function openSetup() { if (busy) again(); setup = true; menu = null; view = null; selected = null; render(); }
+const starId = (match, level) => Engine.matchId(match) + ':' + (level + 1);
+const again = () => newGame(save.match, save.level, save.layout);
+// The next level, and after the last step a new random level every time
+const nextLevel = () => newGame(save.match, Math.min(save.level + 1, stepCount(save.match)));
 const undoLimit = () => save.settings.undo === 'inf' ? Infinity : +save.settings.undo;
 const canUndo = () => plies.length > 0 && undosUsed < undoLimit();
 function undo() {
@@ -147,7 +148,7 @@ function buildPieces() {
 function render() {
   const idx = view === null ? plies.length - 1 : view;
   const pos = posAt(idx), last = idx >= 0 ? plies[idx].move : null;
-  const over = Engine.outcome(live()), playing = view === null && !busy && !over && !setup;
+  const over = Engine.outcome(live()), playing = view === null && !busy && !over;
 
   for (const p of first) {
     const now = pos.find(x => x.id === p.id), el = sprites[p.id];
@@ -180,67 +181,69 @@ function render() {
     b.className = 'btn ' + cls; b.innerHTML = html; b.setAttribute('aria-label', label); b.onclick = fn;
     return b;
   };
-  const starred = on => on ? `<svg class="star" viewBox="0 0 24 24">${STAR}</svg>` : '';
-  const names = { R: 'rook', B: 'bishop', N: 'knight', Q: 'queen', P: 'pawn', K: 'disc', M: 'several pieces' };
+  const names = { R: 'rook', B: 'bishop', N: 'knight', Q: 'queen', P: 'pawn', K: 'disc' };
   $('btnSound').innerHTML = save.settings.sound ? ICON.soundOn : ICON.soundOff;
   $('btnSound').setAttribute('aria-label', save.settings.sound ? 'Sound is on, tap to turn off' : 'Sound is off, tap to turn on');
 
-  // Level menu: a chapter on top switches the numbers below it, and a number starts a level
+  // The menu: one choice per screen. It opens on the levels, and the two pictures on top lead back to the other choices
   $('menu').hidden = menu === null;
   if (menu !== null) {
-    $('chapters').replaceChildren(
-      ...CHAPTERS.map(c => button('tab' + (c.id === menu ? ' now' : ''),
-        (c.id === 'M' ? mixArt : c.id === 'P' ? blackArt('P') : pieceArt(c.id)) + starred(c.levels.every((_, i) => save.done.includes(c.id + (i + 1)))),
-        'Chapter: ' + names[c.id], () => { menu = c.id; play('pick'); render(); })),
-      button('tab' + (setup || save.chapter === 'C' ? ' mine' : ''), ICON.custom, 'Custom level', openSetup));
-    $('levels').replaceChildren(...levelsOf(menu).map((_, i) =>
-      button('lvl' + (!setup && menu === save.chapter && i === save.level ? ' now' : ''),
-        (i + 1) + starred(save.done.includes(menu + (i + 1))), 'Level ' + (i + 1), () => newGame(menu, i))));
-  }
-
-  // Choosing pieces: each tap adds one, and after the maximum it goes back to zero
-  $('setup').hidden = !setup;
-  if (setup) {
-    const cfg = save.custom, row = (...kids) => { const d = document.createElement('div'); d.className = 'row'; d.append(...kids); return d; };
-    const picker = (group, t, max, art, label) => {
-      const n = cfg[group][t] || 0;
-      return button('pickd' + (n ? ' on' : ''), art + (n ? `<span class="badge">${n}</span>` : ''), `${label} ${names[t]}: ${n}`,
-        () => { cfg[group][t] = n >= max ? 0 : n + 1; play('pick'); store(); render(); });
+    const go = screen => () => { menu = screen; play('pick'); render(); };
+    const box = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids); return d; };
+    const foe = FOES.find(f => f.id === draft.foe);
+    const foeName = f => names[f.as] + (f.as === 'K' ? f.eats ? ' that captures' : ' that does not capture' : '');
+    const mine = Object.keys(HOMES).flatMap(t => Array(draft.pieces[t] || 0).fill(t));
+    const screens = {
+      // Each tap adds a piece, and after the maximum it goes back to zero
+      pieces: () => {
+        const next = button('main', ICON.next, 'Choose the foe', go('foe'));
+        next.disabled = !mine.length;
+        return [
+          box('tiles four', ...Object.keys(HOMES).map(t => {
+            const n = draft.pieces[t] || 0;
+            return button('tile' + (n ? ' on' : ''), n > 1 ? pairArt(t) : pieceArt(t), `My ${names[t]}: ${n}`,
+              () => { draft.pieces[t] = n >= HOMES[t].length ? 0 : n + 1; play('pick'); render(); });
+          })),
+          next];
+      },
+      foe: () => [
+        box('tiles', ...FOES.map(f => button('tile foe' + (f === foe ? ' on' : ''), foeArt(f.as, f.eats), 'Foe: ' + foeName(f),
+          () => { draft.foe = f.id; go('levels')(); }))),
+        button('back', ICON.back, 'Back to my pieces', go('pieces'))],
+      levels: () => {
+        const steps = stepCount(draft), here = Engine.matchId(draft) === Engine.matchId(save.match) ? save.level : -1;
+        return [
+          box('match',
+            button('chip', mine.map(pieceArt).join(''), 'Change my pieces', go('pieces')),
+            button('chip foe', foeArt(foe.as, foe.eats), 'Change the foe', go('foe'))),
+          box('levels', ...Array.from({ length: steps }, (_, i) => button('lvl' + (i === here ? ' now' : ''),
+            (i + 1) + (save.done.includes(starId(draft, i)) ? `<svg class="star" viewBox="0 0 24 24">${STAR}</svg>` : ''),
+            'Level ' + (i + 1), () => newGame(draft, i))),
+          button('lvl dice' + (here === steps ? ' now' : ''), ICON.dice, 'Random level', () => newGame(draft, steps)))];
+      },
     };
-    const some = g => Object.values(cfg[g]).some(n => n > 0);
-    const go = button('main', ICON.next, 'Start', () => {
-      cfg.built = Engine.custom(cfg, Math.random); newGame('C', 0);
-    });
-    go.disabled = !some('pieces') || !some('discs');
-    $('setup').replaceChildren(
-      row(...Object.keys(CUSTOM.homes).map(t => picker('pieces', t, CUSTOM.homes[t].length, pieceArt(t), 'Piece'))),
-      document.createElement('hr'),
-      row(...CUSTOM.foeTypes.map(t => picker('discs', t, CUSTOM.maxFoes, foeArt(t, cfg.eats), 'Foe'))),
-      document.createElement('hr'),
-      row(button('pickd' + (cfg.eats ? ' on' : ''), discArt(true), 'Discs capture: ' + (cfg.eats ? 'yes' : 'no'),
-        () => { cfg.eats = !cfg.eats; play('pick'); store(); render(); }), go));
+    $('screen').className = 'at-' + menu;
+    $('screen').replaceChildren(...screens[menu]());
   }
   const lim = undoLimit();
   $('btnUndo').hidden = lim === 0;
-  $('btnUndo').disabled = setup || !canUndo();
+  $('btnUndo').disabled = !canUndo();
   $('btnUndo').innerHTML = ICON.undo + (lim === 3 ? `<span class="badge">${Math.max(0, lim - undosUsed)}</span>` : '');
-  $('btnAgain').disabled = setup || !plies.length;
-  $('btnLog').disabled = setup;
+  $('btnAgain').disabled = !plies.length;
   $('btnBulb').hidden = save.settings.showMoves;
   $('btnBulb').disabled = !playing || bulb;
 
   // End of level
-  const done = over && !busy && view === null && !setup;
+  const done = over && !busy && view === null;
   $('end').hidden = !done;
   if (done) {
     $('end').className = over;
     const eater = pos.find(p => p.id === last.id);
     $('endPic').innerHTML = over === 'win' ? svg(STAR) : foeArt(eater.type, eater.eats);
-    const nxt = nextLevel();
     const btns = over === 'win'
-      ? [['again', again], ...(nxt ? [['next', () => newGame(...nxt), 'main']] : save.chapter === 'C' ? [['edit', openSetup, 'main']] : [])]
+      ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
-    const label = { again: 'Again', next: 'Next level', undo: 'Undo move', edit: 'Choose pieces' };
+    const label = { again: 'Again', next: 'Next level', undo: 'Undo move' };
     $('endBtns').innerHTML = '';
     for (const [icon, fn, cls] of btns) {
       const b = document.createElement('button');
@@ -264,8 +267,8 @@ function renderLog(idx) {
   });
   const at = box.querySelector('.at');
   if (at) box.scrollTop = Math.max(0, at.offsetTop - box.offsetTop - box.clientHeight / 2);
-  $('navFirst').disabled = $('navPrev').disabled = setup || busy || idx < 0;
-  $('navNext').disabled = $('navLast').disabled = setup || busy || view === null;
+  $('navFirst').disabled = $('navPrev').disabled = busy || idx < 0;
+  $('navNext').disabled = $('navLast').disabled = busy || view === null;
 }
 
 /* ---------- Input ---------- */
@@ -274,7 +277,7 @@ function nope() {
   board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
 }
 board.addEventListener('pointerdown', e => {
-  if (setup || e.button > 0) return;
+  if (e.button > 0) return;
   e.preventDefault();
   if (pending && Date.now() > pending.due + 400) runPending();      // The timer should have fired by now
   if (view !== null) return setView(plies.length - 1);     // Touching the board leaves the replay and returns to the game
@@ -308,7 +311,7 @@ addEventListener('pageshow', comeBack);
 addEventListener('focus', () => { if (pending && Date.now() > pending.due + 400) comeBack(); });
 
 $('btnMenu').innerHTML = ICON.menu;
-$('btnMenu').onclick = () => { menu = save.chapter === 'C' ? CHAPTERS[0].id : save.chapter; play('pick'); render(); };
+$('btnMenu').onclick = () => { menu = 'levels'; draft = copy(save.match); play('pick'); render(); };
 $('menuClose').innerHTML = ICON.close; $('menuClose').onclick = () => { menu = null; render(); };
 $('btnSound').onclick = () => { save.settings.sound = !save.settings.sound; store(); play('pick'); render(); };
 $('btnUndo').onclick = undo;
@@ -362,7 +365,7 @@ bind('sMoves', 'showMoves', 'checked'); bind('sRisk', 'showRisk', 'checked'); bi
 $('sClose').onclick = () => $('settings').hidden = true;
 $('sReset').onclick = e => {
   if (!e.target.classList.contains('sure')) { e.target.className = 'sure'; e.target.textContent = 'Sure? Tap again'; return; }
-  save.done = []; $('settings').hidden = true; newGame('R', 0);
+  save.done = []; $('settings').hidden = true; newGame(START, 0);
 };
 
 const saved = save.game;

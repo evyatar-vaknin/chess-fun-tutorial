@@ -1,13 +1,13 @@
 # chess-fun-tutorial
 A Fun Way to Learn How To Play Chess
 
-A browser game that teaches chess to young children, one piece at a time. The decisions are in [docs/PLAN.md](docs/PLAN.md).
+A browser game that teaches chess to young children, with the pieces and the foe the player chooses. The decisions are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Structure
 
 | Path | Content |
 |---|---|
-| `src/rules/levels.js` | The levels, data only |
+| `src/rules/levels.js` | The pieces, the foes and the steps of difficulty, data only |
 | `src/rules/engine.js` | The rules and the computer's replies, no screen |
 | `src/web/` | The browser game |
 | `build.mjs` | Builds a single HTML file |

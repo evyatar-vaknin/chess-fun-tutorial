@@ -10,14 +10,13 @@
 <body>
 <div id="app">
   <div class="bar" id="top">
-    <button class="btn" id="btnMenu" aria-label="Choose a level"></button>
+    <button class="btn" id="btnMenu" aria-label="Choose pieces, foe and level"></button>
     <button class="btn" id="btnSound"></button>
     <button class="btn" id="btnGear" aria-label="Settings, hold for three seconds"></button>
   </div>
   <div id="frame">
     <div id="board"></div>
     <div id="end" hidden><div id="endPic"></div><div class="row" id="endBtns"></div></div>
-    <div id="setup" hidden></div>
   </div>
   <div class="bar" id="tools">
     <button class="btn" id="btnUndo" aria-label="Undo move"></button>
@@ -35,9 +34,8 @@
   </div>
 </div>
 
-<div id="menu" role="dialog" aria-label="Choose a level" hidden>
-  <div id="chapters"></div>
-  <div id="levels"></div>
+<div id="menu" role="dialog" aria-label="Choose pieces, foe and level" hidden>
+  <div id="screen"></div>
   <button class="btn" id="menuClose" aria-label="Close"></button>
 </div>
 

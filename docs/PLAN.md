@@ -11,7 +11,7 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 - A regular 8×8 board. The child plays the white pieces against the computer, in turns.
 - The goal of every level: capture all the foes.
 - A chess piece, white or black, moves and captures only by the real rules.
-- A disc is a foe with no icon. It moves one step in any direction, and captures only in levels that say so. A red ring marks a disc that captures.
+- A disc is a foe with no icon. It moves one step in any direction, and captures only if the player chose a disc that captures. A red ring marks a disc that captures.
 - A black piece always captures. There are black pawns, knights, bishops, rooks and queens.
 - A pawn that reaches the last rank becomes a queen.
 - Kings are never captured, so there is no king on the board yet.
@@ -22,25 +22,30 @@ Exceptions to taking turns:
 - A foe set to stay still does not move. A still pawn does capture diagonally.
 - When only a white knight and a black knight are left, the computer skips a turn that would make the capture impossible.
 
+## Choosing a game
+
+A game is a match: the child's pieces against one kind of foe. The menu asks one thing per screen.
+
+1. **My pieces:** up to two rooks, two bishops, two knights and one queen, in any mix.
+2. **The foe:** a disc, a disc that captures, or one kind of black piece. Whether the foe captures is a choice only for discs, because a black piece that does not capture would break the real rules. There is no black king.
+3. **The level.**
+
+The menu opens on the levels of the current match, and the two pictures on top lead back to the other choices. The running game is replaced only when a level starts.
+
 ## Levels
 
-Six chapters with ten levels each: rook, bishop, knight, queen, black pawns, and several pieces together. All levels are open from the start, and the star only marks a win.
-
-| Levels | Foes |
-|---|---|
-| 1–5 | Discs that do not capture: first still, then moving and fleeing |
-| 6–7 | Discs that capture. In the combined chapter a black knight already appears in level 7 |
-| 8–10 | Black pieces too |
-
-The pawn chapter is the easy one and is built differently: in levels 1–5 the pawns stay still, and in levels 6–10 they advance. They capture from level 1, because that is how pawns work.
-
-In a custom level the player chooses the child's pieces and the foes, and the game chooses where to place the foes.
+- Every match has ten levels, all open from the start. The star only marks a win.
+- The levels rise by the number of foes and by how clever they are: still (discs and pawns only), moving at random, then fleeing. In the first levels a foe sometimes overlooks a capture. When it does capture, it is always by the real rules.
+- More or stronger pieces for the child bring more foes.
+- After level 10 come random levels without end, at the difficulty of levels 5 to 10. The dice button opens one at any time.
+- The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board.
+- The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, and still foes that guard each other.
 
 ## Screen
 
 - Touch a piece, then a square. A green dot is a free square, and a green ring is a capture. When the marks are off, a bulb button shows them for one turn.
 - Squares attacked by a foe are marked in red.
-- One button opens the level menu, and a speaker button turns sounds on and off.
+- One button opens the menu, and a speaker button turns sounds on and off.
 - Undo also takes back the computer's reply. Repeating the same move brings the same reply.
 - Moves are recorded like `Ra1xa5`, with replay.
 - Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset.
@@ -63,7 +68,7 @@ Everything in the repository is in English: code, comments, tests, documents, co
 
 - A real Android phone or tablet.
 - The fix for the game freezing after switching to another window. It was tested only in simulation.
-- How the sounds actually sound, and how a child copes with the difficulty.
+- How the sounds actually sound, and how a child copes with the difficulty. In simulation, two knights against queens in levels 9 and 10 were the hardest.
 
 ## Later, not built
 
