@@ -181,9 +181,9 @@ function render() {
     return b;
   };
   const starred = on => on ? `<svg class="star" viewBox="0 0 24 24">${STAR}</svg>` : '';
-  const names = { R: 'צריח', B: 'רץ', N: 'פרש', Q: 'מלכה', P: 'רגלי', K: 'דיסקית', M: 'כמה כלים' };
+  const names = { R: 'rook', B: 'bishop', N: 'knight', Q: 'queen', P: 'pawn', K: 'disc', M: 'several pieces' };
   $('btnSound').innerHTML = save.settings.sound ? ICON.soundOn : ICON.soundOff;
-  $('btnSound').setAttribute('aria-label', save.settings.sound ? 'צלילים פועלים, לחיצה מכבה' : 'צלילים כבויים, לחיצה מפעילה');
+  $('btnSound').setAttribute('aria-label', save.settings.sound ? 'Sound is on, tap to turn off' : 'Sound is off, tap to turn on');
 
   // Level menu: a chapter on top switches the numbers below it, and a number starts a level
   $('menu').hidden = menu === null;
@@ -191,11 +191,11 @@ function render() {
     $('chapters').replaceChildren(
       ...CHAPTERS.map(c => button('tab' + (c.id === menu ? ' now' : ''),
         (c.id === 'M' ? mixArt : c.id === 'P' ? blackArt('P') : pieceArt(c.id)) + starred(c.levels.every((_, i) => save.done.includes(c.id + (i + 1)))),
-        'פרק: ' + names[c.id], () => { menu = c.id; play('pick'); render(); })),
-      button('tab' + (setup || save.chapter === 'C' ? ' mine' : ''), ICON.custom, 'שלב מותאם אישית', openSetup));
+        'Chapter: ' + names[c.id], () => { menu = c.id; play('pick'); render(); })),
+      button('tab' + (setup || save.chapter === 'C' ? ' mine' : ''), ICON.custom, 'Custom level', openSetup));
     $('levels').replaceChildren(...levelsOf(menu).map((_, i) =>
       button('lvl' + (!setup && menu === save.chapter && i === save.level ? ' now' : ''),
-        (i + 1) + starred(save.done.includes(menu + (i + 1))), 'שלב ' + (i + 1), () => newGame(menu, i))));
+        (i + 1) + starred(save.done.includes(menu + (i + 1))), 'Level ' + (i + 1), () => newGame(menu, i))));
   }
 
   // Choosing pieces: each tap adds one, and after the maximum it goes back to zero
@@ -208,16 +208,16 @@ function render() {
         () => { cfg[group][t] = n >= max ? 0 : n + 1; play('pick'); store(); render(); });
     };
     const some = g => Object.values(cfg[g]).some(n => n > 0);
-    const go = button('main', ICON.next, 'התחלה', () => {
+    const go = button('main', ICON.next, 'Start', () => {
       cfg.built = Engine.custom(cfg, Math.random); newGame('C', 0);
     });
     go.disabled = !some('pieces') || !some('discs');
     $('setup').replaceChildren(
-      row(...Object.keys(CUSTOM.homes).map(t => picker('pieces', t, CUSTOM.homes[t].length, pieceArt(t), 'כלי'))),
+      row(...Object.keys(CUSTOM.homes).map(t => picker('pieces', t, CUSTOM.homes[t].length, pieceArt(t), 'Piece'))),
       document.createElement('hr'),
-      row(...CUSTOM.foeTypes.map(t => picker('discs', t, CUSTOM.maxFoes, foeArt(t, cfg.eats), 'יריב'))),
+      row(...CUSTOM.foeTypes.map(t => picker('discs', t, CUSTOM.maxFoes, foeArt(t, cfg.eats), 'Foe'))),
       document.createElement('hr'),
-      row(button('pickd' + (cfg.eats ? ' on' : ''), discArt(true), 'דיסקיות אוכלות: ' + (cfg.eats ? 'כן' : 'לא'),
+      row(button('pickd' + (cfg.eats ? ' on' : ''), discArt(true), 'Discs capture: ' + (cfg.eats ? 'yes' : 'no'),
         () => { cfg.eats = !cfg.eats; play('pick'); store(); render(); }), go));
   }
   const lim = undoLimit();
@@ -240,7 +240,7 @@ function render() {
     const btns = over === 'win'
       ? [['again', again], ...(nxt ? [['next', () => newGame(...nxt), 'main']] : save.chapter === 'C' ? [['edit', openSetup, 'main']] : [])]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
-    const label = { again: 'שוב', next: 'השלב הבא', undo: 'ביטול מהלך', edit: 'בחירת כלים' };
+    const label = { again: 'Again', next: 'Next level', undo: 'Undo move', edit: 'Choose pieces' };
     $('endBtns').innerHTML = '';
     for (const [icon, fn, cls] of btns) {
       const b = document.createElement('button');
@@ -354,14 +354,14 @@ gear.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') 
 const S = save.settings;
 function openSettings() {
   $('sMoves').checked = S.showMoves; $('sRisk').checked = S.showRisk; $('sUndo').value = S.undo;
-  $('sReset').className = ''; $('sReset').textContent = 'איפוס התקדמות';
+  $('sReset').className = ''; $('sReset').textContent = 'Reset progress';
   $('settings').hidden = false;
 }
 const bind = (id, key, prop) => $(id).onchange = e => { S[key] = e.target[prop]; store(); render(); };
 bind('sMoves', 'showMoves', 'checked'); bind('sRisk', 'showRisk', 'checked'); bind('sUndo', 'undo', 'value');
 $('sClose').onclick = () => $('settings').hidden = true;
 $('sReset').onclick = e => {
-  if (!e.target.classList.contains('sure')) { e.target.className = 'sure'; e.target.textContent = 'בטוח? ללחוץ שוב'; return; }
+  if (!e.target.classList.contains('sure')) { e.target.className = 'sure'; e.target.textContent = 'Sure? Tap again'; return; }
   save.done = []; $('settings').hidden = true; newGame('R', 0);
 };
 

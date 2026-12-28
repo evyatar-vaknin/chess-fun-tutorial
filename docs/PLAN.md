@@ -57,7 +57,7 @@ This is a proposal and can still change.
 
 ## Language
 
-Everything in the repository is in English: code, comments, tests, documents, commit messages and pull requests. The only exception is text shown or read aloud by the game itself, which is in Hebrew.
+Everything in the repository is in English: code, comments, tests, documents, commit messages, pull requests, and the text shown or read aloud by the game.
 
 ## Not verified yet
 
