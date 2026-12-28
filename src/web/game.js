@@ -1,11 +1,11 @@
-// המסך: ציור, קלט, צלילים ושמירה. החוקים עצמם נמצאים ב-rules
+// The screen: drawing, input, sounds and saving. The rules themselves live in rules/
 import { CHAPTERS, CUSTOM } from '../rules/levels.js';
 import { Engine } from '../rules/engine.js';
 import { svg, STAR, pieceArt, blackArt, discArt, foeArt, mixArt, ICON } from './art.js';
 
 const $ = id => document.getElementById(id);
 
-/* ---------- שמירה על המכשיר ---------- */
+/* ---------- Saving on the device ---------- */
 const KEY = 'chess-kid-v1';
 const DEFAULTS = { showMoves: true, showRisk: true, sound: true, undo: 'inf' };
 const save = { levels: 4, chapter: 'R', level: 0, done: [], settings: { ...DEFAULTS }, custom: { pieces: { R: 1 }, discs: { K: 1 }, eats: false, built: null }, game: null };
@@ -14,17 +14,17 @@ try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s) {
     if (s.custom) Object.assign(save.custom, s.custom);
-    const same = s.levels === save.levels;         // בגרסאות קודמות המספרים סימנו שלבים אחרים
+    const same = s.levels === save.levels;         // In earlier versions the numbers meant different levels
     const ch = same || s.chapter === 'C' ? s.chapter : 'R';
     if ((same || ch === 'C') && levelsOf(ch)[s.level]) { save.chapter = ch; save.level = s.level; }
     if (same && Array.isArray(s.done)) save.done = s.done;
     if (same) save.game = s.game || null;
     Object.assign(save.settings, s.settings);
   }
-} catch (e) { /* אין אחסון זמין: משחקים בלי שמירה */ }
+} catch (e) { /* No storage available: play without saving */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
-/* ---------- צלילים ---------- */
+/* ---------- Sounds ---------- */
 let audio;
 function tone(freq, when, len, type = 'sine', vol = .18) {
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + when;
@@ -47,15 +47,15 @@ function play(what) {
   } catch (e) {}
 }
 
-/* ---------- מצב המשחק ---------- */
-let menu = null;                             // הפרק שמוצג בתפריט השלבים, או null כשהתפריט סגור
+/* ---------- Game state ---------- */
+let menu = null;                             // The chapter shown in the level menu, or null when the menu is closed
 let setup = false, seed, plies, undosUsed, selected, bulb, busy, view, pending = null;
-// plies[i] = { side, move, text, pos } , pos הוא המצב אחרי המהלך
-let first;                                   // המצב ההתחלתי
+// plies[i] = { side, move, text, pos }, where pos is the position after the move
+let first;                                   // The starting position
 const posAt = i => i < 0 ? first : plies[i].pos;
 const live = () => posAt(plies.length - 1);
-// הצעד הבא של התור (תשובת המחשב, סיום). תמיד יש לכל היותר אחד.
-// הטיימר רק קובע מתי. אם הדפדפן עצר אותו ברקע, runPending משלים את התור בלעדיו
+// The next step of the turn (the computer's reply, the ending). There is never more than one.
+// The timer only decides when. If the browser froze it in the background, runPending finishes the turn without it
 function later(fn, ms) {
   const step = { fn, due: Date.now() + ms };
   step.timer = setTimeout(() => { if (pending === step) { pending = null; fn(); } }, ms);
@@ -103,7 +103,7 @@ function finish() {
   render();
 }
 const again = () => newGame(save.chapter, save.level);
-// השלב הבא: בפרק הזה, ואם נגמר אז תחילת הפרק הבא
+// The next level: in this chapter, or the start of the next chapter if this one is finished
 function nextLevel() {
   if (save.chapter === 'C') return null;
   if (levelsOf(save.chapter)[save.level + 1]) return [save.chapter, save.level + 1];
@@ -116,13 +116,13 @@ const canUndo = () => plies.length > 0 && undosUsed < undoLimit();
 function undo() {
   if (!canUndo()) return;
   stopTimers();
-  while (plies.pop().side !== 'w');          // תגובת המחשב ואז מהלך הילד
+  while (plies.pop().side !== 'w');          // The computer's reply, then the child's move
   undosUsed++; selected = null; bulb = false; view = null;
   play('pick'); render();
 }
 const setView = i => { if (busy) return; view = i >= plies.length - 1 ? null : i; selected = null; render(); };
 
-/* ---------- ציור ---------- */
+/* ---------- Drawing ---------- */
 const board = $('board'), squares = [], sprites = {};
 const place = (el, s) => { el.style.left = Engine.file(s) * 12.5 + '%'; el.style.top = (7 - Engine.rank(s)) * 12.5 + '%'; };
 for (let s = 0; s < 64; s++) {
@@ -153,7 +153,7 @@ function render() {
     const now = pos.find(x => x.id === p.id), el = sprites[p.id];
     el.classList.toggle('gone', !now);
     el.classList.toggle('top', !!last && last.id === p.id);
-    if (now && el.dataset.type !== now.type) {      // גם כשרגלי נהיה מלכה, וגם כשמבטלים את זה
+    if (now && el.dataset.type !== now.type) {      // Also when a pawn becomes a queen, and when that is undone
       el.dataset.type = now.type;
       el.innerHTML = now.side === 'b' ? foeArt(now.type, now.eats) : pieceArt(now.type);
     }
@@ -174,7 +174,7 @@ function render() {
   }
   $('frame').classList.toggle('review', view !== null);
 
-  // כפתורים
+  // Buttons
   const button = (cls, html, label, fn) => {
     const b = document.createElement('button');
     b.className = 'btn ' + cls; b.innerHTML = html; b.setAttribute('aria-label', label); b.onclick = fn;
@@ -185,7 +185,7 @@ function render() {
   $('btnSound').innerHTML = save.settings.sound ? ICON.soundOn : ICON.soundOff;
   $('btnSound').setAttribute('aria-label', save.settings.sound ? 'צלילים פועלים, לחיצה מכבה' : 'צלילים כבויים, לחיצה מפעילה');
 
-  // תפריט השלבים: פרק למעלה מחליף את המספרים שמתחתיו, ומספר מתחיל שלב
+  // Level menu: a chapter on top switches the numbers below it, and a number starts a level
   $('menu').hidden = menu === null;
   if (menu !== null) {
     $('chapters').replaceChildren(
@@ -198,7 +198,7 @@ function render() {
         (i + 1) + starred(save.done.includes(menu + (i + 1))), 'שלב ' + (i + 1), () => newGame(menu, i))));
   }
 
-  // בחירת כלים: כל לחיצה מוסיפה אחד, ואחרי המרבי חוזרים לאפס
+  // Choosing pieces: each tap adds one, and after the maximum it goes back to zero
   $('setup').hidden = !setup;
   if (setup) {
     const cfg = save.custom, row = (...kids) => { const d = document.createElement('div'); d.className = 'row'; d.append(...kids); return d; };
@@ -229,7 +229,7 @@ function render() {
   $('btnBulb').hidden = save.settings.showMoves;
   $('btnBulb').disabled = !playing || bulb;
 
-  // סוף שלב
+  // End of level
   const done = over && !busy && view === null && !setup;
   $('end').hidden = !done;
   if (done) {
@@ -268,7 +268,7 @@ function renderLog(idx) {
   $('navNext').disabled = $('navLast').disabled = setup || busy || view === null;
 }
 
-/* ---------- קלט ---------- */
+/* ---------- Input ---------- */
 function nope() {
   play('no');
   board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
@@ -276,8 +276,8 @@ function nope() {
 board.addEventListener('pointerdown', e => {
   if (setup || e.button > 0) return;
   e.preventDefault();
-  if (pending && Date.now() > pending.due + 400) runPending();      // הטיימר היה צריך כבר לרוץ
-  if (view !== null) return setView(plies.length - 1);     // נגיעה בלוח חוזרת מהצפייה למשחק
+  if (pending && Date.now() > pending.due + 400) runPending();      // The timer should have fired by now
+  if (view !== null) return setView(plies.length - 1);     // Touching the board leaves the replay and returns to the game
   if (busy || Engine.outcome(live())) return;
   const r = board.getBoundingClientRect();
   const f = Math.floor((e.clientX - r.left) / r.width * 8), k = 7 - Math.floor((e.clientY - r.top) / r.height * 8);
@@ -293,13 +293,13 @@ board.addEventListener('pointerdown', e => {
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-/* ---------- יציאה מהחלון וחזרה ---------- */
-// ביציאה: משלימים מיד את התור ושומרים את המשחק, כי אנדרואיד עלול לעצור את הדף או לסגור אותו
+/* ---------- Leaving the window and coming back ---------- */
+// On leaving: finish the turn at once and save the game, because Android may freeze or close the page
 function leave() {
   holdEnd(); runPending();
   save.game = plies.length ? { first, seed, plies, undosUsed } : null;
   store();
-  if (audio) { audio.close().catch(() => {}); audio = null; }     // בחזרה נפתח ערוץ צליל חדש
+  if (audio) { audio.close().catch(() => {}); audio = null; }     // A new audio channel is opened on return
 }
 function comeBack() { runPending(); render(); }
 document.addEventListener('visibilitychange', () => document.hidden ? leave() : comeBack());
@@ -337,7 +337,7 @@ $('navPrev').innerHTML = ICON.prev; $('navPrev').onclick = () => setView((view =
 $('navNext').innerHTML = ICON.next; $('navNext').onclick = () => setView(view + 1);
 $('navLast').innerHTML = ICON.last; $('navLast').onclick = () => setView(plies.length - 1);
 
-/* ---------- הגדרות ---------- */
+/* ---------- Settings ---------- */
 const gear = $('btnGear');
 gear.innerHTML = ICON.gear + '<svg class="hold" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/></svg>';
 let holdTimer;
@@ -367,7 +367,7 @@ $('sReset').onclick = e => {
 
 const saved = save.game;
 again();
-if (saved && JSON.stringify(saved.first) === JSON.stringify(first)) {     // ממשיכים משחק שנקטע
+if (saved && JSON.stringify(saved.first) === JSON.stringify(first)) {     // Resume an interrupted game
   ({ seed, plies, undosUsed } = saved);
   render();
 }

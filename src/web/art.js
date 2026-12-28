@@ -1,8 +1,8 @@
-// ציורי הכלים והאיקונים, כ-SVG
+// Piece drawings and icons, as SVG
 export const svg = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const line = d => svg(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`);
 export const STAR = '<path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z" fill="#f4cf3e" stroke="#7a5a00" stroke-width="1" stroke-linejoin="round"/>';
-// ציור מקורי של הכלים, בלוח של 45×45
+// Original piece drawings, on a 45×45 canvas
 const BASE = '<path d="M9 37h27v4H9z"/>';
 const SHAPE = {
   P: '<circle cx="22.500" cy="13" r="5.500"/><path d="M18 19h9c0 6 1.500 9 6 14H12c4.500-5 6-8 6-14z"/><path d="M15.500 17.500h14v3h-14z"/><path d="M11 33h23v4H11z"/>' + BASE,
@@ -13,7 +13,7 @@ const SHAPE = {
 };
 export const pieceArt = t => svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${SHAPE[t]}</g>`, '0 0 45 45');
 export const blackArt = t => svg(`<g fill="#24201d" stroke="#f1dcb8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${SHAPE[t].replace('#2b2119', '#f1dcb8')}</g>`, '0 0 45 45');
-// דיסקית: טבעת אדומה אם היא אוכלת
+// Disc: a red ring if it captures
 export const discArt = eats => svg(`<circle cx="22.500" cy="22.500" r="20" fill="#1d1b1a" stroke="${eats ? '#e5483f' : '#000'}" stroke-width="${eats ? 3.500 : 1}"/><circle cx="22.500" cy="22.500" r="13.500" fill="none" stroke="#6b6460" stroke-width="1.800"/><circle cx="22.500" cy="22.500" r="7.500" fill="none" stroke="#4b4542" stroke-width="1.500"/>`, '0 0 45 45');
 export const foeArt = (type, eats) => type === 'K' ? discArt(eats) : blackArt(type);
 export const mixArt = svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(-1 2) scale(.62)">${SHAPE.R}</g><g transform="translate(18 15) scale(.62)">${SHAPE.N}</g></g>`, '0 0 45 45');

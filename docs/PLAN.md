@@ -1,69 +1,73 @@
-# תוכנית המשחק
+# Game plan
 
-המסמך מתאר את ההחלטות הנוכחיות. כשהחלטה משתנה, מעדכנים אותה כאן באותו pull request שמשנה את הקוד.
+This document describes the current decisions. When a decision changes, update it here in the same pull request that changes the code.
 
-## המטרה
+## Goal
 
-משחק שמלמד שחמט ילדים צעירים, בגיל 5 בערך. הוא תוספת ללוח אמיתי, לא תחליף. מלמדים כלי אחד בכל פעם, והילד לא צריך לקרוא כדי לשחק.
+A game that teaches chess to young children, around age 5. It is an addition to a real board, not a replacement. It teaches one piece at a time, and the child does not need to read in order to play.
 
-## כללי המשחק
+## Game rules
 
-- לוח 8×8 רגיל. הילד משחק בכלים הלבנים נגד המחשב, בתורות.
-- המטרה בכל שלב: לאכול את כל היריבים.
-- כלי שחמט, לבן או שחור, זז ואוכל רק לפי החוקים האמיתיים.
-- דיסקית היא יריב בלי איקון. היא זזה צעד אחד לכל כיוון, ואוכלת רק בשלבים שבהם זה מוגדר. טבעת אדומה מסמנת דיסקית שאוכלת.
-- כלי שחור תמיד אוכל. יש פיון, פרש, רץ, צריח ומלכה שחורים.
-- פיון שמגיע לשורה האחרונה נהיה מלכה.
-- לא אוכלים מלך, ולכן אין עדיין מלך על הלוח.
-- הפסד: לא נשארו לילד כלים, או שנשארו לו רק רצים שלא יכולים להגיע לצבע של יריב שנשאר תמיד על הצבע השני.
+- A regular 8×8 board. The child plays the white pieces against the computer, in turns.
+- The goal of every level: capture all the foes.
+- A chess piece, white or black, moves and captures only by the real rules.
+- A disc is a foe with no icon. It moves one step in any direction, and captures only in levels that say so. A red ring marks a disc that captures.
+- A black piece always captures. There are black pawns, knights, bishops, rooks and queens.
+- A pawn that reaches the last rank becomes a queen.
+- Kings are never captured, so there is no king on the board yet.
+- Loss: the child has no pieces left, or has only bishops that cannot reach the colour of a foe that always stays on the other colour.
 
-חריגים מהתורות:
+Exceptions to taking turns:
 
-- יריב שמוגדר "עומד במקום" לא זז. פיון כזה עדיין אוכל באלכסון.
-- כשנשארו רק פרש לבן ופרש שחור, המחשב מוותר על תור שהיה הופך את התפיסה לבלתי אפשרית.
+- A foe set to stay still does not move. A still pawn does capture diagonally.
+- When only a white knight and a black knight are left, the computer skips a turn that would make the capture impossible.
 
-## השלבים
+## Levels
 
-שישה פרקים, עשרה שלבים בכל אחד: צריח, רץ, פרש, מלכה, פיונים שחורים וכמה כלים יחד. כל השלבים פתוחים מההתחלה, והכוכב רק מסמן שניצחו.
+Six chapters with ten levels each: rook, bishop, knight, queen, black pawns, and several pieces together. All levels are open from the start, and the star only marks a win.
 
-| שלבים | היריבים |
+| Levels | Foes |
 |---|---|
-| 1–5 | דיסקיות שלא אוכלות: קודם עומדות, אחר כך זזות ובורחות |
-| 6–7 | דיסקיות שאוכלות. בפרק המשולב מופיע פרש שחור כבר בשלב 7 |
-| 8–10 | גם כלים שחורים |
+| 1–5 | Discs that do not capture: first still, then moving and fleeing |
+| 6–7 | Discs that capture. In the combined chapter a black knight already appears in level 7 |
+| 8–10 | Black pieces too |
 
-פרק הפיונים הוא הקל, והוא בנוי אחרת: בשלבים 1–5 הפיונים עומדים, ובשלבים 6–10 הם מתקדמים. הם אוכלים כבר משלב 1, כי כך פיון עובד.
+The pawn chapter is the easy one and is built differently: in levels 1–5 the pawns stay still, and in levels 6–10 they advance. They capture from level 1, because that is how pawns work.
 
-בשלב מותאם אישית בוחרים את כלי הילד ואת היריבים, והמשחק בוחר איפה להציב את היריבים.
+In a custom level the player chooses the child's pieces and the foes, and the game chooses where to place the foes.
 
-## המסך
+## Screen
 
-- נוגעים בכלי, ואז במשבצת. נקודה ירוקה היא משבצת פנויה, וטבעת ירוקה היא אכילה. כשהסימון כבוי, נורה מציגה אותו לתור אחד.
-- משבצות שיריב מאיים עליהן מסומנות באדום.
-- כפתור אחד פותח את תפריט השלבים, וכפתור רמקול מפעיל ומכבה צלילים.
-- ביטול מהלך מחזיר גם את תגובת המחשב. חזרה על אותו מהלך מביאה אותה תגובה.
-- רישום מהלכים כמו `Ra1xa5`, עם צפייה חוזרת.
-- הגדרות להורה נפתחות בלחיצה של 3 שניות: מהלכים אפשריים, משבצות מסוכנות, מספר ביטולים ואיפוס.
-- ההתקדמות נשמרת על המכשיר, בלי שרת.
-- חייב לעבוד במגע ובעכבר, בטלפון, בטאבלט ובמחשב, לאורך ולרוחב.
+- Touch a piece, then a square. A green dot is a free square, and a green ring is a capture. When the marks are off, a bulb button shows them for one turn.
+- Squares attacked by a foe are marked in red.
+- One button opens the level menu, and a speaker button turns sounds on and off.
+- Undo also takes back the computer's reply. Repeating the same move brings the same reply.
+- Moves are recorded like `Ra1xa5`, with replay.
+- Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset.
+- Progress is saved on the device, with no server.
+- It must work with touch and mouse, on phone, tablet and computer, in portrait and landscape.
 
-## מבנה הקוד
+## Code structure
 
-זו הצעה, ועדיין אפשר לשנות אותה.
+This is a proposal and can still change.
 
-- `src/rules`: החוקים והשלבים, בלי שום תלות במסך. זה המודול המשותף.
-- `src/web`: משחק הדפדפן, שמשתמש בחוקים.
-- אנדרואיד, אם יידרש: מעטפת סביב משחק הדפדפן, ולא מימוש נפרד. מימוש שני יכפיל את הלוח, המגע והאנימציות, וכל תיקון ייעשה פעמיים.
+- `src/rules`: the rules and levels, with no dependency on a screen. This is the shared module.
+- `src/web`: the browser game, which uses the rules.
+- Android, if needed: a wrapper around the browser game, not a separate implementation. A second implementation would duplicate the board, touch handling and animations, and every fix would be made twice.
 
-## עוד לא נבדק
+## Language
 
-- טלפון או טאבלט אנדרואיד אמיתי.
-- התיקון לתקיעה אחרי מעבר לחלון אחר. הוא נבדק רק בהדמיה.
-- איך הצלילים נשמעים, ואיך ילד מסתדר עם רמת הקושי.
+Everything in the repository is in English: code, comments, tests, documents, commit messages and pull requests. The only exception is text shown or read aloud by the game itself, which is in Hebrew.
 
-## בהמשך, לא נבנה
+## Not verified yet
 
-- שלבים עם מלך, כדי ללמד שח ומט.
-- פיון ומלך ככלים של הילד.
-- התקנה כאפליקציה ואחסון ב-GitHub Pages.
-- הקלטות קול של ההורה.
+- A real Android phone or tablet.
+- The fix for the game freezing after switching to another window. It was tested only in simulation.
+- How the sounds actually sound, and how a child copes with the difficulty.
+
+## Later, not built
+
+- Levels with a king, to teach check and checkmate.
+- Pawn and king as the child's pieces.
+- Installing as an app, and hosting on GitHub Pages.
+- Voice recordings by the parent.

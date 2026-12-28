@@ -1,16 +1,16 @@
-// השלבים: נתונים בלבד, בלי חוקים ובלי מסך
+// The levels: data only, no rules and no screen
 /*
-  כל פרק מלמד כלי אחד. הפרק האחרון משלב כמה כלים.
-  בכל פרק 10 שלבים בקושי עולה. בשלבים 1 עד 5 השחור לא אוכל, ומשלב 6 הוא אוכל.
-  פרק P הוא הפרק הקל נגד רגלים. רגלי אוכל תמיד, אבל רק באלכסון.
-  pieces: כלי הילד. אות הכלי ואחריה המשבצת: R צריח, B רץ, N פרש, Q מלכה.
-  foes:   היריבים של המחשב: דיסקיות, ובשלבים המתקדמים גם כלים שחורים.
-    as:   בלי as זו דיסקית, שזזה צעד אחד לכל כיוון. עם as זה כלי שחור: P רגלי, N פרש, B רץ, R צריח, Q מלכה
-    move: 'still'  עומדת במקום (רגלי שעומד עדיין אוכל באלכסון)
-          'random' מהלך אקראי
-          'flee'   בורחת למשבצת שלא מאוימת, אם יש כזאת
-    slip: רק ל-flee. הסיכוי (0 עד 1) שבתור מסוים היא לא תיזהר ותזוז באקראי
-    eats: true אם הדיסקית אוכלת כלי צמוד. כלי שחור תמיד אוכל, לפי החוקים, ולכן אין צורך לציין
+  Each chapter teaches one piece. The last chapter combines several.
+  Every chapter has 10 levels of rising difficulty. Black does not capture in levels 1 to 5, and does from level 6.
+  Chapter P is the easy chapter against pawns. A pawn always captures, but only diagonally.
+  pieces: the child's pieces. Piece letter, then square: R rook, B bishop, N knight, Q queen.
+  foes:   the computer's side: discs, and in advanced levels black pieces too.
+    as:   without it this is a disc, which moves one step in any direction. With it, a black piece: P pawn, N knight, B bishop, R rook, Q queen
+    move: 'still'  stays in place (a still pawn still captures diagonally)
+          'random' random move
+          'flee'   runs to a square that is not attacked, if there is one
+    slip: only for flee. The chance (0 to 1) that on a given turn it is careless and moves at random
+    eats: true if the disc captures an adjacent piece. A black piece always captures, by the rules, so it is not needed there
 */
 export const CHAPTERS = [
   { id: 'R', levels: [
@@ -86,7 +86,7 @@ export const CHAPTERS = [
     { pieces: ['Ra1', 'Bc1', 'Qd1', 'Ng1'], foes: [{ at: 'b8', as: 'R', move: 'flee', slip: 0.5 }, { at: 'c6', as: 'N', move: 'flee', slip: 0.5 }, { at: 'f8', as: 'B', move: 'flee', slip: 0.5 }, { at: 'e7', as: 'Q', move: 'flee', slip: 0.5 }, { at: 'g7', move: 'flee', slip: 0.5, eats: true }] },
   ] },
 ];
-// השלב המותאם: משבצות הפתיחה של כלי הילד (ומספרם המרבי), והיריבים. K = דיסקית
+// Custom level: home squares of the child's pieces (which also set the maximum count), and the foes. K = disc
 export const CUSTOM = {
   homes: { R: ['a1', 'h1'], B: ['c1', 'f1'], N: ['b1', 'g1'], Q: ['d1'] },
   foeTypes: ['K', 'P', 'N', 'B', 'R', 'Q'], maxFoes: 2,

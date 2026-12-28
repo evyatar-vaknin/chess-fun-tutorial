@@ -5,7 +5,7 @@ import { Engine } from '../src/rules/engine.js';
 
 const all = CHAPTERS.flatMap(c => c.levels.map((level, i) => ({ id: c.id + (i + 1), chapter: c.id, n: i + 1, level })));
 
-// שחקן זהיר: אוכל כשבטוח, נמנע ממשבצות מאוימות, ומתקרב למהלך שמאיים על יריב
+// A careful player: captures when safe, avoids attacked squares, and prefers moves that threaten a foe
 function play(level, seed) {
   const rnd = Engine.rngFrom(seed);
   let pos = Engine.start(level);
@@ -26,16 +26,16 @@ function play(level, seed) {
   return null;
 }
 
-test('שישה פרקים, עשרה שלבים בכל אחד', () => {
+test('six chapters with ten levels each', () => {
   assert.deepEqual(CHAPTERS.map(c => c.id), ['R', 'B', 'N', 'Q', 'P', 'M']);
   for (const c of CHAPTERS) assert.equal(c.levels.length, 10, c.id);
 });
 
-test('נתוני השלבים תקינים, ואין מלך על הלוח', () => {
+test('level data is valid, and there is no king on the board', () => {
   for (const { id, level } of all) {
     const squares = [...level.pieces.map(p => p.slice(1)), ...level.foes.map(f => f.at)];
     for (const s of squares) assert.match(s, /^[a-h][1-8]$/, id);
-    assert.equal(new Set(squares).size, squares.length, `${id}: שני כלים על אותה משבצת`);
+    assert.equal(new Set(squares).size, squares.length, `${id}: two pieces on one square`);
     for (const p of level.pieces) assert.match(p[0], /[RBNQ]/, id);
     for (const f of level.foes) {
       assert.ok(['still', 'random', 'flee'].includes(f.move), id);
@@ -44,7 +44,7 @@ test('נתוני השלבים תקינים, ואין מלך על הלוח', () =
   }
 });
 
-test('השחור אוכל רק משלב 6, חוץ מפרק הרגלים', () => {
+test('black captures only from level 6, except in the pawn chapter', () => {
   for (const { id, chapter, n, level } of all) {
     const eats = Engine.start(level).some(p => p.side === 'b' && p.eats);
     assert.equal(eats, chapter === 'P' || n >= 6, id);
@@ -52,12 +52,12 @@ test('השחור אוכל רק משלב 6, חוץ מפרק הרגלים', () => 
 });
 
 for (const { id, level } of all) {
-  test(`שלב ${id} ניתן לניצחון`, () => {
+  test(`level ${id} can be won`, () => {
     assert.ok(Array.from({ length: 20 }, (_, i) => play(level, id + i)).includes('win'));
   });
 }
 
-test('שלב מותאם: כל הכלים שנבחרו נמצאים, ורגלי לא מתחיל בשורה 4 או 8', () => {
+test('custom level: every chosen piece is present, and no pawn starts on rank 4 or 8', () => {
   const cfg = {
     pieces: Object.fromEntries(Object.entries(CUSTOM.homes).map(([t, h]) => [t, h.length])),
     discs: Object.fromEntries(CUSTOM.foeTypes.map(t => [t, CUSTOM.maxFoes])), eats: true,
