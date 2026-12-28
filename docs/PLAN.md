@@ -50,6 +50,7 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - Moves are recorded like `Ra1xa5`, with replay.
 - Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset.
 - Progress is saved on the device, with no server.
+- The game is an app installed from Chrome, hosted on GitHub Pages. It opens full screen and works without internet. When there is internet, opening the game brings the latest version.
 - It must work with touch and mouse, on phone, tablet and computer, in portrait and landscape.
 
 ## Code structure
@@ -58,7 +59,8 @@ This is a proposal and can still change.
 
 - `src/rules`: the rules and levels, with no dependency on a screen. This is the shared module.
 - `src/web`: the browser game, which uses the rules.
-- Android, if needed: a wrapper around the browser game, not a separate implementation. A second implementation would duplicate the board, touch handling and animations, and every fix would be made twice.
+- `src/web/app`: what makes the browser game installable.
+- An APK, only if it is ever needed, such as for Google Play: a wrapper around the browser game, not a separate implementation. A second implementation would duplicate the board, touch handling and animations, and every fix would be made twice.
 
 ## Language
 
@@ -66,7 +68,7 @@ Everything in the repository is in English: code, comments, tests, documents, co
 
 ## Not verified yet
 
-- A real Android phone or tablet.
+- A real Android phone or tablet, including installing the app.
 - The fix for the game freezing after switching to another window. It was tested only in simulation.
 - How the sounds actually sound, and how a child copes with the difficulty. In simulation, two knights against queens in levels 9 and 10 were the hardest.
 
@@ -74,5 +76,4 @@ Everything in the repository is in English: code, comments, tests, documents, co
 
 - Levels with a king, to teach check and checkmate.
 - Pawn and king as the child's pieces.
-- Installing as an app, and hosting on GitHub Pages.
 - Voice recordings by the parent.

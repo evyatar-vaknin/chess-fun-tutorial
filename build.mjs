@@ -1,6 +1,8 @@
-// Builds a single HTML file from src, dist/chess.html, which opens with a double click and no server.
+// Builds two things from src:
+// - dist/chess.html, a single file that opens with a double click and no server
+// - dist/site/, the same game as an app that can be installed from a web address
 // Run: npm run build
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,8 +36,23 @@ export function buildHtml() {
   return swap(html, '<script type="module" src="game.js"></script>', `<script>\n${script}\n</script>`);
 }
 
+// The same page, plus what the browser needs to install it and open it without internet
+const APP_HEAD = `<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+</head>`;
+const APP_SCRIPT = `<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // Ask to keep the progress
+</script>
+</body>`;
+export const buildAppHtml = () => swap(swap(buildHtml(), '</head>', APP_HEAD), '</body>', APP_SCRIPT);
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  mkdirSync(resolve(ROOT, 'dist'), { recursive: true });
+  const site = resolve(ROOT, 'dist/site');
+  rmSync(site, { recursive: true, force: true });
+  mkdirSync(site, { recursive: true });
   writeFileSync(resolve(ROOT, 'dist/chess.html'), buildHtml());
-  console.log('dist/chess.html');
+  cpSync(resolve(WEB, 'app'), site, { recursive: true });
+  writeFileSync(resolve(site, 'index.html'), buildAppHtml());
+  console.log('dist/chess.html\ndist/site/');
 }
