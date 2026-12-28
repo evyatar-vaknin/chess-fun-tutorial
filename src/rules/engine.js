@@ -1,5 +1,5 @@
 // The engine: rules only, no screen. Every front end (browser, Android) uses it as is
-import { CUSTOM } from './levels.js';
+import { HOMES, FOES, STEPS, FORCE, RANDOM_FROM } from './levels.js';
 
 export const Engine = (() => {
   // A square is a number 0..63: a1=0, h1=7, a8=56
@@ -26,7 +26,7 @@ export const Engine = (() => {
   const ahead = p => p.side === 'b' ? -1 : 1;
   const start = level => [
     ...level.pieces.map((p, i) => ({ id: 'w' + i, side: 'w', type: p[0], sq: parse(p.slice(1)) })),
-    ...(level.foes || level.discs).map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as || 'K', sq: parse(d.at), move: d.move, slip: d.slip || 0, eats: !!d.eats || isPiece(d.as) })),
+    ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as || 'K', sq: parse(d.at), move: d.move, slip: d.slip || 0, miss: d.miss || 0, eats: d.eats ?? isPiece(d.as) })),
   ];
   const at = (pos, sq) => pos.find(p => p.sq === sq);
 
@@ -92,13 +92,14 @@ export const Engine = (() => {
   }
   function choose(pos, rnd) {
     const discs = pos.filter(p => p.side === 'b');
-    const eating = discs.flatMap(d => movesOf(pos, d).filter(m => m.takes));
+    const quiet = d => movesOf(pos, d).filter(m => !m.takes);
+    const eating = discs.filter(d => !d.miss || rnd() >= d.miss).flatMap(d => movesOf(pos, d).filter(m => m.takes));
     if (eating.length) return pick(eating, rnd);
-    const movers = discs.filter(d => d.move !== 'still' && movesOf(pos, d).length);
+    const movers = discs.filter(d => d.move !== 'still' && quiet(d).length);
     if (!movers.length) return null;
     const scared = movers.filter(d => d.move === 'flee' && threatened(pos, d.id));
     const d = pick(scared.length ? scared : movers, rnd);
-    const all = movesOf(pos, d);
+    const all = quiet(d);
     if (d.move === 'flee' && rnd() >= d.slip) {
       const safe = all.filter(m => !threatened(apply(pos, m), d.id));
       if (safe.length) return pick(safe, rnd);
@@ -116,21 +117,31 @@ export const Engine = (() => {
   const knightLock = pos => pos.length === 2 && pos.every(p => p.type === 'N' && p.move !== 'still') && shade(pos[0].sq) === shade(pos[1].sq);
   const outcome = pos => !pos.some(p => p.side === 'b') ? 'win' : !pos.some(p => p.side === 'w') || wrongShade(pos) ? 'loss' : null;
 
-  // Builds a level from the child's choice: { pieces: {R:1}, discs: {K:2}, eats }
-  function custom(cfg, rnd) {
-    const pieces = Object.keys(CUSTOM.homes).flatMap(t => CUSTOM.homes[t].slice(0, cfg.pieces[t] || 0).map(h => t + h));
-    const types = CUSTOM.foeTypes.flatMap(t => Array(cfg.discs[t] || 0).fill(t));
+  // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'K' }, and a short name for the match
+  const whites = match => Object.keys(HOMES).flatMap(t => HOMES[t].slice(0, match.pieces[t] || 0).map(h => t + h));
+  const matchId = match => Object.keys(HOMES).filter(t => match.pieces[t]).map(t => t + match.pieces[t]).join('') + '-' + match.foe;
+  const stepsOf = match => STEPS[FOES.find(f => f.id === match.foe).steps];
+  // Builds level n of a match, counted from 0. The same match, number and seed always give the same level.
+  // After the last step the level is random: the seed also picks its difficulty
+  function level(match, n, seed = '') {
+    const rnd = rngFrom(`${matchId(match)}:${n}:${seed}`), steps = stepsOf(match), foe = FOES.find(f => f.id === match.foe);
+    const { count, ...behavior } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
+    const pieces = whites(match), force = pieces.reduce((sum, p) => sum + FORCE.value[p[0]], 0);
+    const total = Math.max(1, Math.round(count * FORCE.factors.find(f => force <= f.upTo).by));
+    // Bishops of one colour cannot reach a foe that always stays on the other colour
+    const shades = new Set(pieces.map(p => p[0] === 'B' ? shade(parse(p.slice(1))) : 'any'));
+    const only = shades.size === 1 && (foe.as === 'B' || behavior.move === 'still') ? [...shades][0] : 'any';
+    const room = Array.from({ length: 40 }, (_, k) => k + 24)         // Ranks 4 to 8, pawns only on ranks 5 to 7
+      .filter(s => (foe.as !== 'P' || (rank(s) >= 4 && rank(s) <= 6)) && (only === 'any' || shade(s) === only));
     let best, bestScore = Infinity;
     for (let i = 0; i < 200 && bestScore > 0; i++) {
-      const free = Array.from({ length: 40 }, (_, k) => k + 24);    // Ranks 4 to 8, pawns only on ranks 5 to 7
-      const take = as => {
-        const ok = free.filter(s => as !== 'P' || (rank(s) >= 4 && rank(s) <= 6));
-        return free.splice(free.indexOf(pick(ok, rnd)), 1)[0];
-      };
-      const foes = types.map(as => ({ at: name(take(as)), as, ...CUSTOM.behavior, eats: cfg.eats }));
-      const level = { pieces, foes }, pos = start(level), risk = riskySquares(pos);
-      const score = (wrongShade(pos) || knightLock(pos) ? 1000 : 0) + pos.reduce((n, p) => n + (p.side === 'w' ? (risk.has(p.sq) ? 10 : 0) : threatened(pos, p.id) ? 1 : 0), 0);
-      if (score < bestScore) { best = level; bestScore = score; }
+      const free = [...room];
+      const foes = Array.from({ length: total }, () => ({ at: name(free.splice(Math.floor(rnd() * free.length), 1)[0]), as: foe.as, eats: foe.eats, ...behavior }));
+      const made = { pieces, foes }, pos = start(made), risk = riskySquares(pos);
+      // Still foes that guard each other could never be captured safely
+      const guarded = behavior.move === 'still' && foe.eats && pos.some(p => p.side === 'b' && reach(pos, p).some(t => at(pos, t)?.side === 'b'));
+      const score = (knightLock(pos) || guarded ? 1000 : 0) + pos.reduce((sum, p) => sum + (p.side === 'w' ? (risk.has(p.sq) ? 10 : 0) : threatened(pos, p.id) ? 1 : 0), 0);
+      if (score < bestScore) { best = made; bestScore = score; }
     }
     return best;
   }
@@ -139,5 +150,5 @@ export const Engine = (() => {
     return (p.side === 'b' && p.type === 'K' ? '●' : p.type === 'P' ? '' : p.type)
       + name(m.from) + (m.takes ? 'x' : '-') + name(m.to) + (crowned(p, m.to) ? 'Q' : '');
   };
-  return { start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, outcome, custom, notation, name, parse, file, rank };
+  return { start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
 })();

@@ -16,7 +16,8 @@ export const blackArt = t => svg(`<g fill="#24201d" stroke="#f1dcb8" stroke-widt
 // Disc: a red ring if it captures
 export const discArt = eats => svg(`<circle cx="22.500" cy="22.500" r="20" fill="#1d1b1a" stroke="${eats ? '#e5483f' : '#000'}" stroke-width="${eats ? 3.500 : 1}"/><circle cx="22.500" cy="22.500" r="13.500" fill="none" stroke="#6b6460" stroke-width="1.800"/><circle cx="22.500" cy="22.500" r="7.500" fill="none" stroke="#4b4542" stroke-width="1.500"/>`, '0 0 45 45');
 export const foeArt = (type, eats) => type === 'K' ? discArt(eats) : blackArt(type);
-export const mixArt = svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(-1 2) scale(.62)">${SHAPE.R}</g><g transform="translate(18 15) scale(.62)">${SHAPE.N}</g></g>`, '0 0 45 45');
+// Two of the same piece, side by side
+export const pairArt = t => svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(-4 8) scale(.66)">${SHAPE[t]}</g><g transform="translate(19 8) scale(.66)">${SHAPE[t]}</g></g>`, '0 0 45 45');
 export const ICON = {
   undo: line('M9 5L4 10l5 5M4.500 10H14a5.500 5.500 0 010 11h-3'),
   again: line('M20 12a8 8 0 11-2.600-5.900M20 3v5h-5'),
@@ -30,7 +31,7 @@ export const ICON = {
   prev: svg('<path d="M17 4L4 12l13 8z" fill="currentColor"/>'),
   first: svg('<path d="M20 4L9 12l11 8zM4 4h3v16H4z" fill="currentColor"/>'),
   last: svg('<path d="M4 4l11 8-11 8zM17 4h3v16h-3z" fill="currentColor"/>'),
-  edit: line('M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4'),
-  custom: line('M12 4v16M4 12h16'),
+  back: line('M20 12H5M11 5l-7 7 7 7'),
+  dice: svg('<rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.200"/><g fill="currentColor"><circle cx="8" cy="8" r="1.800"/><circle cx="16" cy="8" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="8" cy="16" r="1.800"/><circle cx="16" cy="16" r="1.800"/></g>'),
   close: line('M6 6l12 12M18 6L6 18'),
 };
