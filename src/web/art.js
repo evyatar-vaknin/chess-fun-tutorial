@@ -47,5 +47,7 @@ export const ICON = {
   last: svg('<path d="M4 4l11 8-11 8zM17 4h3v16h-3z" fill="currentColor"/>'),
   back: line('M20 12H5M11 5l-7 7 7 7'),
   dice: svg('<rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.200"/><g fill="currentColor"><circle cx="8" cy="8" r="1.800"/><circle cx="16" cy="8" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="8" cy="16" r="1.800"/><circle cx="16" cy="16" r="1.800"/></g>'),
+  watch: svg('<path d="M8.500 1.800l3.500 4 3.500-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="5.800" width="20" height="15.700" rx="3" fill="currentColor"/><path d="M9.300 9.300l6.700 4.300-6.700 4.300z" fill="#f4cf3e"/>'),
+  stop: svg('<rect x="4" y="4" width="16" height="16" rx="2.500" fill="currentColor"/>'),
   close: line('M6 6l12 12M18 6L6 18'),
 };

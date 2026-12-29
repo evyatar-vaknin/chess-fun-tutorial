@@ -202,5 +202,5 @@ export const Engine = (() => {
       + name(m.from) + (m.takes ? 'x' : '-') + name(m.to) + (crowned(p, m.to) ? 'Q' : '')
       + (p.side === 'w' && inCheck(next) ? outcome(next, 'b') === 'win' ? '#' : '+' : '');
   };
-  return { start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
+  return { PIECES, start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
 })();

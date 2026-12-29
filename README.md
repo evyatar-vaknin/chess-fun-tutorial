@@ -10,6 +10,7 @@ A browser game that teaches chess to young children, with the pieces and the foe
 | `src/rules/levels.js` | The pieces, the foes and the steps of difficulty, data only |
 | `src/rules/engine.js` | The rules, the levels' starts and the computer's replies, no screen |
 | `src/rules/think.js` | How the computer looks ahead and chooses a move |
+| `src/rules/guide.js` | How the computer plays the child's side in the demo |
 | `src/web/` | The browser game |
 | `src/web/app/` | What makes the game installable: manifest, icons and offline support |
 | `build.mjs` | Builds the single HTML file and the installable app |
