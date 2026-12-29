@@ -133,15 +133,6 @@ export const Engine = (() => {
   }
   // One knight against one black knight: both change colour every turn, so if they share a colour on the child's turn, a capture is impossible
   const knightLock = pos => pos.length === 2 && pos.every(p => p.type === 'N') && shade(pos[0].sq) === shade(pos[1].sq);
-  /*
-    Which pieces can force checkmate without a king of their own. Checked with a full search of every position of a lone
-    king against each set of two or three pieces: a queen and any other piece, two rooks, or a rook and two others always
-    can (over 99% of positions). Every other set of up to three pieces cannot, and larger ones without a queen or a rook count as too weak
-  */
-  function canMate(pos) {
-    const mine = pos.filter(p => p.side === 'w').map(p => p.type), rooks = mine.filter(t => t === 'R').length;
-    return mine.includes('Q') ? mine.length > 1 : rooks > 1 || rooks === 1 && mine.length > 2;
-  }
   const kingOf = pos => pos.find(p => p.type === 'K');
   const inCheck = pos => { const k = kingOf(pos); return !!k && attacked(pos, k.sq); };
   // The side to move has no legal move. A cactus never moves, so a board with only cacti is not stuck
@@ -151,17 +142,13 @@ export const Engine = (() => {
     const king = kingOf(pos);
     if (king && turn === 'b' && !movesOf(pos, king).length) return inCheck(pos) ? 'win' : 'draw';
     if (!pos.some(p => p.side === 'b')) return 'win';
-    if (!pos.some(p => p.side === 'w') || wrongShade(pos) || king && !canMate(pos)) return 'loss';
+    if (!pos.some(p => p.side === 'w') || wrongShade(pos)) return 'loss';
     return isStuck(pos, turn) ? 'draw' : null;
   }
 
   // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'P' }, and a short name for the match
   const whites = match => Object.keys(HOMES).flatMap(t => HOMES[t].slice(0, match.pieces[t] || 0).map(h => t + h));
   const matchId = match => Object.keys(HOMES).filter(t => match.pieces[t]).map(t => t + match.pieces[t]).join('') + '-' + match.foe;
-  // Checkmate needs a queen and a rook, or two rooks. Against a king, a weaker choice is filled up to a queen and a rook,
-  // because checkmate with them is much easier. Two rooks chosen on purpose stay as they are
-  const enough = match => match.foe !== 'K' || match.pieces.R >= 2 ? match
-    : { ...match, pieces: { ...match.pieces, Q: 1, R: 1 } };
   const stepsOf = match => STEPS[FOES.find(f => f.id === match.foe).steps];
   // How far a start is from the wanted one, see STEPS. 0 is exact
   function flaws(pos, want) {
@@ -205,5 +192,5 @@ export const Engine = (() => {
       + name(m.from) + (m.takes ? 'x' : '-') + name(m.to) + (crowned(p, m.to) ? 'Q' : '')
       + (p.side === 'w' && inCheck(next) ? outcome(next, 'b') === 'win' ? '#' : '+' : '');
   };
-  return { start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, canMate, outcome, level, matchId, enough, stepsOf, notation, name, parse, file, rank };
+  return { start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
 })();

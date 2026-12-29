@@ -16,7 +16,7 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 - A pawn that reaches the last rank becomes a queen.
 - There is only ever one king on the board, a black one, and it is never captured. It moves one step in any direction, never onto an attacked square, and must answer a check. It captures a piece next to it only when no other piece protects it.
 - Draw: when the side to move has no legal move, such as a last pawn blocked by the child's piece, or a king that is not attacked and has nowhere to go. It is not a win and not a loss: the two sides shake hands, there is no star, and undo is offered. A board with only cacti is not a draw, because a cactus never moves.
-- Loss: the child has no pieces left, or has only bishops that cannot reach the colour of a foe that always stays on the other colour. Against a king, the child also loses when the pieces left cannot force checkmate: a queen needs any other piece with it, and without a queen it takes two rooks, or a rook and two other pieces.
+- Loss: the child has no pieces left, or has only bishops that cannot reach the colour of a foe that always stays on the other colour. Against a king the game never ends because the pieces are too weak for checkmate. It goes on until checkmate, a draw, or no pieces left.
 
 Exceptions to taking turns:
 
@@ -28,7 +28,7 @@ Exceptions to taking turns:
 A game is a match: the child's pieces against one kind of foe. The menu asks one thing per screen.
 
 1. **My pieces:** up to two rooks, two bishops, two knights and one queen, in any mix.
-2. **The foe:** one kind of black piece, the king or a cactus, in this order. Checkmate needs a queen and a rook, or two rooks, so choosing the king fills a weaker choice up to a queen and a rook, the easier of the two. Two rooks chosen on purpose stay.
+2. **The foe:** one kind of black piece, the king or a cactus, in this order. The game never adds pieces that the child did not choose, and every foe is open to any pieces, also the king. Checkmate can be forced only with a queen and any other piece, two rooks, or a rook and two other pieces. With less, the child can play for as long as they like but cannot count on winning.
 3. **The level.**
 
 The first game, and the game after a reset, is one rook against black pawns, so the default is a real chess piece.

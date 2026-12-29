@@ -47,6 +47,17 @@ function netScore(pos) {
   return -4 * seen.size;
 }
 
+/*
+  Which pieces can force checkmate without a king of their own. Checked with a full search of every position of a lone
+  king against each set of two or three pieces: a queen and any other piece, two rooks, or a rook and two others always
+  can (over 99% of positions). Every other set of up to three pieces cannot, and larger ones without a queen or a rook
+  were not checked. The game does not use this: the child may play the king with any pieces, for as long as they like
+*/
+export function canMate({ R, B, N, Q }) {
+  const all = R + B + N + Q;
+  return Q ? all > 1 : R > 1 || R === 1 && all > 2;
+}
+
 // Every set of pieces the child can choose
 export function allSets() {
   const sets = [];

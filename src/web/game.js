@@ -267,7 +267,7 @@ function render() {
       },
       foe: () => [
         box('tiles', ...FOES.map(f => button('tile foe' + (f === foe ? ' on' : ''), foeArt(f.as), 'Foe: ' + names[f.as],
-          () => { draft = Engine.enough({ ...draft, foe: f.id }); go('levels')(); }))),
+          () => { draft.foe = f.id; go('levels')(); }))),
         button('back', ICON.back, 'Back to my pieces', go('pieces'))],
       levels: () => {
         const steps = stepCount(draft), here = Engine.matchId(draft) === Engine.matchId(save.match) ? save.level : -1;
