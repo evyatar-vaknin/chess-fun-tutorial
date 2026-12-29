@@ -13,20 +13,20 @@ export const Engine = (() => {
   const STRAIGHT = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   const AROUND = [...STRAIGHT, [1, 1], [1, -1], [-1, -1], [-1, 1]];
 
-  // How pieces and discs move. A new piece is a new row here (dirs + whether it slides)
+  // How pieces move. A new piece is a new row here (dirs + whether it slides)
   const DIAGONAL = AROUND.slice(4);
   const JUMPS = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
   const PIECES = {
     R: { dirs: STRAIGHT, slide: true }, B: { dirs: DIAGONAL, slide: true }, Q: { dirs: AROUND, slide: true },
     N: { dirs: JUMPS, slide: false }, K: { dirs: AROUND, slide: false },
+    C: { dirs: [], slide: false },               // A cactus: it never moves and never captures
   };
 
-  const isPiece = as => !!as && as !== 'K';     // K is the internal name of a disc: one step in any direction
   // A black pawn moves down towards rank 1, a white pawn moves up
   const ahead = p => p.side === 'b' ? -1 : 1;
   const start = level => [
     ...level.pieces.map((p, i) => ({ id: 'w' + i, side: 'w', type: p[0], sq: parse(p.slice(1)) })),
-    ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as || 'K', sq: parse(d.at), move: d.move, slip: d.slip || 0, eats: d.eats ?? isPiece(d.as) })),
+    ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as, sq: parse(d.at), move: d.move, slip: d.slip || 0 })),
   ];
   const at = (pos, sq) => pos.find(p => p.sq === sq);
 
@@ -44,6 +44,8 @@ export const Engine = (() => {
     }
     return out;
   }
+  const attacked = (pos, sq) => pos.some(p => p.side === 'w' && reach(pos, p).includes(sq));
+  // Only legal moves: a king is never captured, and never steps onto an attacked square
   function movesOf(pos, p) {
     const out = [], pawn = p.type === 'P';
     if (pawn) {                                   // One step forward, or two from the home rank. Pawns never capture forward
@@ -57,19 +59,21 @@ export const Engine = (() => {
     for (const s of reach(pos, p)) {
       const hit = at(pos, s);
       if (!hit) { if (!pawn) out.push({ id: p.id, from: p.sq, to: s, takes: null }); }
-      else if (hit.side !== p.side && (p.side === 'w' || p.eats)) out.push({ id: p.id, from: p.sq, to: s, takes: hit.id });
+      else if (hit.side !== p.side && hit.type !== 'K') out.push({ id: p.id, from: p.sq, to: s, takes: hit.id });
     }
-    return out;
+    return p.type === 'K' ? out.filter(m => !attacked(apply(pos, m), m.to)) : out;
   }
   // A pawn that reaches the last rank becomes a queen
   const crowned = (p, to) => p.type === 'P' && rank(to) === (p.side === 'b' ? 0 : 7);
   const apply = (pos, m) => pos.filter(p => p.id !== m.takes)
     .map(p => p.id === m.id ? { ...p, sq: m.to, type: crowned(p, m.to) ? 'Q' : p.type } : p);
-  const threatened = (pos, id) => pos.some(p => p.side === 'w' && movesOf(pos, p).some(m => m.takes === id));
-  // Squares a capturing foe can reach. The piece about to move does not count as a blocker
+  const threatened = (pos, id) => attacked(pos, pos.find(p => p.id === id).sq);
+  // Squares where a foe can capture. The piece about to move does not count as a blocker.
+  // A king cannot capture a protected piece, so a square next to it is risky only when no other piece protects it
   function riskySquares(pos, movingId) {
     const rest = pos.filter(p => p.id !== movingId);
-    return new Set(rest.filter(d => d.eats).flatMap(d => reach(rest, d)));
+    return new Set(rest.filter(d => d.side === 'b').flatMap(d =>
+      reach(rest, d).filter(s => d.type !== 'K' || !attacked(rest.filter(p => p.id !== d.id && p.sq !== s), s))));
   }
 
   // Randomness fixed by the seed and the move sequence: repeating a move after undo brings the same reply
@@ -91,35 +95,62 @@ export const Engine = (() => {
     return m && !m.takes && knightLock(apply(pos, m)) ? null : m;    // Skips one turn so the level stays solvable
   }
   function choose(pos, rnd) {
-    const discs = pos.filter(p => p.side === 'b');
+    const foes = pos.filter(p => p.side === 'b');
     const quiet = d => movesOf(pos, d).filter(m => !m.takes);
-    const eating = discs.flatMap(d => movesOf(pos, d).filter(m => m.takes));
+    const eating = foes.flatMap(d => movesOf(pos, d).filter(m => m.takes));
     if (eating.length) return pick(eating, rnd);
-    const movers = discs.filter(d => d.move !== 'still' && quiet(d).length);
+    const movers = foes.filter(d => quiet(d).length);
     if (!movers.length) return null;
     const scared = movers.filter(d => d.move === 'flee' && threatened(pos, d.id));
     const d = pick(scared.length ? scared : movers, rnd);
     const all = quiet(d);
     if (d.move === 'flee' && rnd() >= d.slip) {
+      if (d.type === 'K') return roomiest(pos, all);
       const safe = all.filter(m => !threatened(apply(pos, m), d.id));
       if (safe.length) return pick(safe, rnd);
     }
     return pick(all, rnd);
   }
+  // Every move of a king is safe, so a king that flees goes where it has the most room, and towards the centre
+  function roomiest(pos, moves) {
+    const middle = s => Math.max(Math.abs(file(s) - 3.5), Math.abs(rank(s) - 3.5));
+    const room = m => { const next = apply(pos, m); return movesOf(next, next.find(p => p.id === m.id)).length - middle(m.to); };
+    return moves.reduce((a, b) => room(b) > room(a) ? b : a);
+  }
   const shade = s => (file(s) + rank(s)) % 2;
   // Bishops alone can never reach a foe that always stays on the other colour
   function wrongShade(pos) {
     const mine = pos.filter(p => p.side === 'w');
-    return mine.length > 0 && mine.every(p => p.type === 'B') && pos.some(d => d.side === 'b' && (d.type === 'B' || d.move === 'still')
+    return mine.length > 0 && mine.every(p => p.type === 'B') && pos.some(d => d.side === 'b' && (d.type === 'B' || d.type === 'C')
       && !mine.some(p => shade(p.sq) === shade(d.sq)));
   }
   // One knight against one black knight: both change colour every turn, so if they share a colour on the child's turn, a capture is impossible
-  const knightLock = pos => pos.length === 2 && pos.every(p => p.type === 'N' && p.move !== 'still') && shade(pos[0].sq) === shade(pos[1].sq);
-  const outcome = pos => !pos.some(p => p.side === 'b') ? 'win' : !pos.some(p => p.side === 'w') || wrongShade(pos) ? 'loss' : null;
+  const knightLock = pos => pos.length === 2 && pos.every(p => p.type === 'N') && shade(pos[0].sq) === shade(pos[1].sq);
+  /*
+    Which pieces can force checkmate without a king of their own. Checked with a full search of every position of a lone
+    king against each set of two or three pieces: a queen and any other piece, two rooks, or a rook and two others always
+    can (over 99% of positions). Every other set of up to three pieces cannot, and larger ones without a queen or a rook count as too weak
+  */
+  function canMate(pos) {
+    const mine = pos.filter(p => p.side === 'w').map(p => p.type), rooks = mine.filter(t => t === 'R').length;
+    return mine.includes('Q') ? mine.length > 1 : rooks > 1 || rooks === 1 && mine.length > 2;
+  }
+  const kingOf = pos => pos.find(p => p.type === 'K');
+  const inCheck = pos => { const k = kingOf(pos); return !!k && attacked(pos, k.sq); };
+  // turn is the side to move. 'draw' is stalemate: the king is not attacked, and has no legal move
+  function outcome(pos, turn) {
+    const king = kingOf(pos);
+    if (king && turn === 'b' && !movesOf(pos, king).length) return inCheck(pos) ? 'win' : 'draw';
+    if (!pos.some(p => p.side === 'b')) return 'win';
+    return !pos.some(p => p.side === 'w') || wrongShade(pos) || king && !canMate(pos) ? 'loss' : null;
+  }
 
-  // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'K' }, and a short name for the match
+  // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'P' }, and a short name for the match
   const whites = match => Object.keys(HOMES).flatMap(t => HOMES[t].slice(0, match.pieces[t] || 0).map(h => t + h));
   const matchId = match => Object.keys(HOMES).filter(t => match.pieces[t]).map(t => t + match.pieces[t]).join('') + '-' + match.foe;
+  // Checkmate needs a queen and a rook, or two rooks. Against a king, the missing rooks join the chosen pieces
+  const enough = match => match.foe !== 'K' ? match
+    : { ...match, pieces: { ...match.pieces, R: Math.max(match.pieces.R || 0, match.pieces.Q ? 1 : 2) } };
   const stepsOf = match => STEPS[FOES.find(f => f.id === match.foe).steps];
   // Builds level n of a match, counted from 0. The same match, number and seed always give the same level.
   // After the last step the level is random: the seed also picks its difficulty
@@ -127,26 +158,27 @@ export const Engine = (() => {
     const rnd = rngFrom(`${matchId(match)}:${n}:${seed}`), steps = stepsOf(match), foe = FOES.find(f => f.id === match.foe);
     const { count, rank: row, ...behavior } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
     const pieces = whites(match), force = pieces.reduce((sum, p) => sum + FORCE.value[p[0]], 0);
-    const total = Math.max(1, Math.round(count * FORCE.factors.find(f => force <= f.upTo).by));
+    const total = foe.as === 'K' ? 1 : Math.max(1, Math.round(count * FORCE.factors.find(f => force <= f.upTo).by));
     // Bishops of one colour cannot reach a foe that always stays on the other colour
     const shades = new Set(pieces.map(p => p[0] === 'B' ? shade(parse(p.slice(1))) : 'any'));
-    const only = shades.size === 1 && (foe.as === 'B' || behavior.move === 'still') ? [...shades][0] : 'any';
+    const only = shades.size === 1 && (foe.as === 'B' || foe.as === 'C') ? [...shades][0] : 'any';
     const room = Array.from({ length: 40 }, (_, k) => k + 24)         // Ranks 4 to 8, pawns only on ranks 5 to 7
-      .filter(s => (foe.as !== 'P' || (row ? rank(s) === row - 1 : rank(s) >= 4 && rank(s) <= 6)) && (only === 'any' || shade(s) === only));
+      .filter(s => (row ? rank(s) === row - 1 : foe.as !== 'P' || rank(s) >= 4 && rank(s) <= 6) && (only === 'any' || shade(s) === only));
     let best, bestScore = Infinity;
     for (let i = 0; i < 200 && bestScore > 0; i++) {
       const free = [...room];
-      const foes = Array.from({ length: total }, () => ({ at: name(free.splice(Math.floor(rnd() * free.length), 1)[0]), as: foe.as, eats: foe.eats, ...behavior }));
+      const foes = Array.from({ length: total }, () => ({ at: name(free.splice(Math.floor(rnd() * free.length), 1)[0]), as: foe.as, ...behavior }));
       const made = { pieces, foes }, pos = start(made), risk = riskySquares(pos);
-      const score = (knightLock(pos) ? 1000 : 0) + pos.reduce((sum, p) => sum + (p.side === 'w' ? (risk.has(p.sq) ? 10 : 0) : threatened(pos, p.id) ? 1 : 0), 0);
+      const score = (knightLock(pos) || inCheck(pos) ? 1000 : 0) + pos.reduce((sum, p) => sum + (p.side === 'w' ? (risk.has(p.sq) ? 10 : 0) : threatened(pos, p.id) ? 1 : 0), 0);
       if (score < bestScore) { best = made; bestScore = score; }
     }
     return best;
   }
   const notation = (pos, m) => {
-    const p = pos.find(x => x.id === m.id);
-    return (p.side === 'b' && p.type === 'K' ? '●' : p.type === 'P' ? '' : p.type)
-      + name(m.from) + (m.takes ? 'x' : '-') + name(m.to) + (crowned(p, m.to) ? 'Q' : '');
+    const p = pos.find(x => x.id === m.id), next = apply(pos, m);
+    return (p.type === 'P' ? '' : p.type)
+      + name(m.from) + (m.takes ? 'x' : '-') + name(m.to) + (crowned(p, m.to) ? 'Q' : '')
+      + (p.side === 'w' && inCheck(next) ? outcome(next, 'b') === 'win' ? '#' : '+' : '');
   };
-  return { start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
+  return { start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, canMate, outcome, level, matchId, enough, stepsOf, notation, name, parse, file, rank };
 })();

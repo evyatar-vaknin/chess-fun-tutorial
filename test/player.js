@@ -10,7 +10,8 @@ export function play(level, seed, careful = true, limit = 300) {
     const options = pos.filter(p => p.side === 'w').flatMap(p => Engine.movesOf(pos, p)).map(m => {
       const next = Engine.apply(pos, m);
       let score = (m.takes ? 10 : 0) + rnd() * 2;
-      if (careful) {
+      if (careful && next.some(p => p.type === 'K')) score += netScore(next);
+      else if (careful) {
         const risk = Engine.riskySquares(next);
         score += next.filter(p => p.side === 'b' && Engine.threatened(next, p.id)).length
           - 20 * next.filter(p => p.side === 'w' && risk.has(p.sq)).length;
@@ -19,13 +20,30 @@ export function play(level, seed, careful = true, limit = 300) {
     });
     if (!options.length) return { result: null, turn };
     pos = options.reduce((a, b) => b.score > a.score ? b : a).next;
-    if (!Engine.outcome(pos)) {
+    let result = Engine.outcome(pos, 'b');
+    if (!result) {
       const r = Engine.reply(pos, rnd);
       if (r) pos = Engine.apply(pos, r);
+      result = Engine.outcome(pos, 'w');
     }
-    if (Engine.outcome(pos)) return { result: Engine.outcome(pos), turn };
+    if (result) return { result, turn };
   }
   return { result: null, turn: limit };
+}
+
+// Against a king: checkmate if possible, no stalemate, no unprotected piece next to the king,
+// and otherwise the smallest area the king can still walk in
+function netScore(pos) {
+  const result = Engine.outcome(pos, 'b');
+  if (result) return result === 'win' ? 1000 : -1000;
+  const king = pos.find(p => p.type === 'K'), rest = pos.filter(p => p !== king);
+  if (Engine.movesOf(pos, king).some(m => m.takes)) return -500;
+  const shut = new Set(rest.flatMap(p => Engine.movesOf(rest, p).map(m => m.to))), seen = new Set([king.sq]);
+  for (const p of rest) if (Engine.threatened(rest, p.id)) shut.add(p.sq);        // Protected by another piece
+  for (const sq of seen) {
+    for (const m of Engine.movesOf([], { ...king, sq })) if (!shut.has(m.to)) seen.add(m.to);
+  }
+  return -4 * seen.size;
 }
 
 // Every set of pieces the child can choose

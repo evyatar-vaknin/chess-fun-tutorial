@@ -7,57 +7,42 @@
 export const HOMES = { R: ['a1', 'h1'], B: ['c1', 'f1'], N: ['b1', 'g1'], Q: ['d1'] };
 /*
   The kinds of foe to choose from, in the order of the menu.
-  as:    K disc, which moves one step in any direction, or a black piece: P pawn, N knight, B bishop, R rook, Q queen
-  eats:  whether it captures. Black pieces capture, by the rules of chess. A black piece that does not
-         capture would be one more row here with eats: false
-  still: a cactus, which is a disc that never moves and never captures
+  as:    a black piece: P pawn, N knight, B bishop, R rook, Q queen, K king. C is a cactus, which never moves and never captures
   steps: its row in STEPS
+  Every foe is won by capturing all of them, except the king, which is won by checkmate
 */
 export const FOES = [
-  { id: 'P', as: 'P', eats: true, steps: 'pawn' },
-  { id: 'N', as: 'N', eats: true, steps: 'piece' },
-  { id: 'B', as: 'B', eats: true, steps: 'piece' },
-  { id: 'R', as: 'R', eats: true, steps: 'strong' },
-  { id: 'Q', as: 'Q', eats: true, steps: 'strong' },
-  { id: 'K', as: 'K', eats: false, steps: 'disc' },
-  { id: 'Kx', as: 'K', eats: true, steps: 'eater' },
-  { id: 'C', as: 'K', still: true, eats: false, steps: 'cactus' },
+  { id: 'P', as: 'P', steps: 'pawn' },
+  { id: 'N', as: 'N', steps: 'piece' },
+  { id: 'B', as: 'B', steps: 'piece' },
+  { id: 'R', as: 'R', steps: 'strong' },
+  { id: 'Q', as: 'Q', steps: 'strong' },
+  { id: 'K', as: 'K', steps: 'king' },
+  { id: 'C', as: 'C', steps: 'cactus' },
 ];
 /*
-  count: how many foes, for a middling set of pieces. FORCE adapts it to the pieces the child chose
-  move:  'still'  stays in place
-         'random' random move
-         'flee'   runs to a square that is not attacked, if there is one
+  count: how many foes, for a middling set of pieces. FORCE adapts it to the pieces the child chose. There is only ever one king
+  move:  'random' random move
+         'flee'   runs to a square that is not attacked, if there is one. A king runs to where it has the most room
   slip:  only for flee. The chance (0 to 1) that on a given turn it is careless and moves at random
-  rank:  only for pawns. The rank they all start on. 7 is the farthest from becoming a queen
+  rank:  the rank they all start on, if it is fixed. For pawns, 7 is the farthest from becoming a queen.
+         For a king, 8 is the edge, where checkmate is closest
 */
 export const STEPS = {
-  disc: [
-    { count: 1, move: 'random' },
-    { count: 2, move: 'random' },
-    { count: 3, move: 'random' },
-    { count: 4, move: 'random' },
-    { count: 1, move: 'flee', slip: 0.5 },
-    { count: 2, move: 'flee', slip: 0.5 },
-    { count: 3, move: 'flee', slip: 0.5 },
-    { count: 3, move: 'flee', slip: 0.35 },
-    { count: 4, move: 'flee', slip: 0.35 },
-    { count: 4, move: 'flee', slip: 0.25 },
-  ],
-  eater: [
-    { count: 1, move: 'random' },
-    { count: 2, move: 'random' },
-    { count: 3, move: 'random' },
-    { count: 1, move: 'flee', slip: 0.5 },
-    { count: 2, move: 'flee', slip: 0.5 },
-    { count: 2, move: 'flee', slip: 0.35 },
-    { count: 3, move: 'flee', slip: 0.5 },
-    { count: 3, move: 'flee', slip: 0.35 },
-    { count: 4, move: 'flee', slip: 0.5 },
-    { count: 4, move: 'flee', slip: 0.35 },
+  king: [
+    { count: 1, move: 'random', rank: 8 },
+    { count: 1, move: 'random', rank: 7 },
+    { count: 1, move: 'random', rank: 6 },
+    { count: 1, move: 'flee', slip: 0.8, rank: 8 },
+    { count: 1, move: 'flee', slip: 0.8, rank: 6 },
+    { count: 1, move: 'flee', slip: 0.7, rank: 6 },
+    { count: 1, move: 'flee', slip: 0.6, rank: 5 },
+    { count: 1, move: 'flee', slip: 0.5, rank: 5 },
+    { count: 1, move: 'flee', slip: 0.4, rank: 5 },
+    { count: 1, move: 'flee', slip: 0.25, rank: 5 },
   ],
   // A cactus never moves, so only the number rises
-  cactus: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6].map(count => ({ count, move: 'still' })),
+  cactus: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6].map(count => ({ count })),
   pawn: [
     { count: 1, move: 'random', rank: 7 },
     { count: 2, move: 'random', rank: 7 },

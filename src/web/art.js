@@ -9,19 +9,21 @@ const SHAPE = {
   R: '<path d="M9 8h5v4h4.500V8h8v4H31V8h5v9l-4 3.500H13L9 17z"/><path d="M13.500 20.500h18l1.300 12.500H12.200z"/><path d="M10.500 33h24v4h-24z"/>' + BASE,
   B: '<circle cx="22.500" cy="7" r="2.700"/><path d="M22.500 10c-5.500 4-9 9-9 14 0 3 1.500 5.500 3.500 7h11c2-1.500 3.500-4 3.500-7 0-5-3.500-10-9-14z"/><path d="M22.500 15.500v9M18 20h9" fill="none"/><path d="M14 31h17l2 6H12z"/>' + BASE,
   N: '<path d="M13 37c-.5-8 7-10 7-16.500-3 .5-4.500 4-8 5-2.500.7-4.500-1.500-4-4l5.500-9.500L14.500 5l5 4c9-.5 15 6 15 15 0 5-1.500 9-1.500 13z"/><path d="M24 12.500c4.500 2 6.500 6 6.500 11" fill="none"/><circle cx="17.500" cy="15" r="1.300" fill="#2b2119"/>' + BASE,
+  K: '<path d="M22.500 3v10M18.500 7h8" fill="none" stroke-width="3"/><path d="M22.500 12c-3 0-5 2.500-5 5.500 0 3 2.500 5 5 9 2.500-4 5-6 5-9 0-3-2-5.500-5-5.500z"/><path d="M12 32c-4-4-7-7-7-11.500 0-4 3-6.500 7-6.500 5 0 9 4 10.500 12.500C24 18 28 14 33 14c4 0 7 2.500 7 6.500 0 4.500-3 7.500-7 11.500z"/><path d="M11 31h23v6H11z"/>' + BASE,
   Q: '<path d="M11 31L7 14l7.500 8 2-12 6 11 6-11 2 12 7.500-8-4 17z"/><circle cx="7" cy="12" r="2.500"/><circle cx="16.500" cy="8" r="2.500"/><circle cx="28.500" cy="8" r="2.500"/><circle cx="38" cy="12" r="2.500"/><path d="M11 31h23v6H11z"/>' + BASE,
 };
 export const pieceArt = t => svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${SHAPE[t]}</g>`, '0 0 45 45');
 export const blackArt = t => svg(`<g fill="#24201d" stroke="#f1dcb8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${SHAPE[t].replace('#2b2119', '#f1dcb8')}</g>`, '0 0 45 45');
-// Disc: a red ring if it captures
-export const discArt = eats => svg(`<circle cx="22.500" cy="22.500" r="20" fill="#1d1b1a" stroke="${eats ? '#e5483f' : '#000'}" stroke-width="${eats ? 3.500 : 1}"/><circle cx="22.500" cy="22.500" r="13.500" fill="none" stroke="#6b6460" stroke-width="1.800"/><circle cx="22.500" cy="22.500" r="7.500" fill="none" stroke="#4b4542" stroke-width="1.500"/>`, '0 0 45 45');
-// A disc that stays still: a cactus in a pot, because a plant cannot walk. The pot is black like every foe
+// A foe that stays still: a cactus in a pot, because a plant cannot walk. The pot is black like every foe
 export const plantArt = svg('<g transform="translate(22.500 22.500) scale(1.18) translate(-22.500 -23)">'
   + '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#173d22" stroke-width="9.500"><path d="M22.500 28V10.500"/><path d="M22.500 23h-8.500v-6M22.500 20h8.500v-6" stroke-width="7"/></g>'
   + '<g stroke="#4fae5b" stroke-width="7"><path d="M22.500 28V10.500"/><path d="M22.500 23h-8.500v-6M22.500 20h8.500v-6" stroke-width="4.500"/></g></g>'
   + '<path d="M13 30h19l-2.500 10h-14z" fill="#1d1b1a" stroke="#f1dcb8" stroke-width="1.200" stroke-linejoin="round"/><rect x="11.500" y="26.500" width="22" height="5" rx="1.500" fill="#1d1b1a" stroke="#f1dcb8" stroke-width="1.200"/>'
   + '<g fill="#10240f"><circle cx="20.700" cy="13" r="1.200"/><circle cx="24.300" cy="13" r="1.200"/></g><path d="M20.800 16.500q1.700 1.500 3.400 0" fill="none" stroke="#10240f" stroke-width="1.100" stroke-linecap="round"/></g>', '0 0 45 45');
-export const foeArt = (type, eats, still) => type !== 'K' ? blackArt(type) : still ? plantArt : discArt(eats);
+export const foeArt = type => type === 'C' ? plantArt : blackArt(type);
+// Stalemate: the king has nowhere to go and nobody attacks it, so it falls asleep and the game stops
+export const sleepArt = svg(`<g transform="translate(0 6) scale(.86)" fill="#24201d" stroke="#f1dcb8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${SHAPE.K}</g>`
+  + '<g fill="none" stroke="#fffdf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M29 11h5l-5 6h5" stroke-width="1.700"/><path d="M36 2h7l-7 8h7"/></g>', '0 0 45 45');
 // An animal of the collection: an emoji, sized like the other drawings
 export const animalText = (animal, size) => `<text x="12" y="12" font-size="${size}" text-anchor="middle" dominant-baseline="central">${animal}</text>`;
 export const animalArt = animal => svg(animalText(animal, 19));
