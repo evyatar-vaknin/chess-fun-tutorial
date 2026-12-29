@@ -26,7 +26,7 @@ export const Engine = (() => {
   const ahead = p => p.side === 'b' ? -1 : 1;
   const start = level => [
     ...level.pieces.map((p, i) => ({ id: 'w' + i, side: 'w', type: p[0], sq: parse(p.slice(1)) })),
-    ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as || 'K', sq: parse(d.at), move: d.move, slip: d.slip || 0, miss: d.miss || 0, eats: d.eats ?? isPiece(d.as) })),
+    ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as || 'K', sq: parse(d.at), move: d.move, slip: d.slip || 0, eats: d.eats ?? isPiece(d.as) })),
   ];
   const at = (pos, sq) => pos.find(p => p.sq === sq);
 
@@ -93,7 +93,7 @@ export const Engine = (() => {
   function choose(pos, rnd) {
     const discs = pos.filter(p => p.side === 'b');
     const quiet = d => movesOf(pos, d).filter(m => !m.takes);
-    const eating = discs.filter(d => !d.miss || rnd() >= d.miss).flatMap(d => movesOf(pos, d).filter(m => m.takes));
+    const eating = discs.flatMap(d => movesOf(pos, d).filter(m => m.takes));
     if (eating.length) return pick(eating, rnd);
     const movers = discs.filter(d => d.move !== 'still' && quiet(d).length);
     if (!movers.length) return null;
@@ -125,22 +125,20 @@ export const Engine = (() => {
   // After the last step the level is random: the seed also picks its difficulty
   function level(match, n, seed = '') {
     const rnd = rngFrom(`${matchId(match)}:${n}:${seed}`), steps = stepsOf(match), foe = FOES.find(f => f.id === match.foe);
-    const { count, ...behavior } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
+    const { count, rank: row, ...behavior } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
     const pieces = whites(match), force = pieces.reduce((sum, p) => sum + FORCE.value[p[0]], 0);
     const total = Math.max(1, Math.round(count * FORCE.factors.find(f => force <= f.upTo).by));
     // Bishops of one colour cannot reach a foe that always stays on the other colour
     const shades = new Set(pieces.map(p => p[0] === 'B' ? shade(parse(p.slice(1))) : 'any'));
     const only = shades.size === 1 && (foe.as === 'B' || behavior.move === 'still') ? [...shades][0] : 'any';
     const room = Array.from({ length: 40 }, (_, k) => k + 24)         // Ranks 4 to 8, pawns only on ranks 5 to 7
-      .filter(s => (foe.as !== 'P' || (rank(s) >= 4 && rank(s) <= 6)) && (only === 'any' || shade(s) === only));
+      .filter(s => (foe.as !== 'P' || (row ? rank(s) === row - 1 : rank(s) >= 4 && rank(s) <= 6)) && (only === 'any' || shade(s) === only));
     let best, bestScore = Infinity;
     for (let i = 0; i < 200 && bestScore > 0; i++) {
       const free = [...room];
       const foes = Array.from({ length: total }, () => ({ at: name(free.splice(Math.floor(rnd() * free.length), 1)[0]), as: foe.as, eats: foe.eats, ...behavior }));
       const made = { pieces, foes }, pos = start(made), risk = riskySquares(pos);
-      // Still foes that guard each other could never be captured safely
-      const guarded = behavior.move === 'still' && foe.eats && pos.some(p => p.side === 'b' && reach(pos, p).some(t => at(pos, t)?.side === 'b'));
-      const score = (knightLock(pos) || guarded ? 1000 : 0) + pos.reduce((sum, p) => sum + (p.side === 'w' ? (risk.has(p.sq) ? 10 : 0) : threatened(pos, p.id) ? 1 : 0), 0);
+      const score = (knightLock(pos) ? 1000 : 0) + pos.reduce((sum, p) => sum + (p.side === 'w' ? (risk.has(p.sq) ? 10 : 0) : threatened(pos, p.id) ? 1 : 0), 0);
       if (score < bestScore) { best = made; bestScore = score; }
     }
     return best;

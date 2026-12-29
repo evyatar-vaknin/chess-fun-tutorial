@@ -10,10 +10,10 @@ const $ = id => document.getElementById(id);
 const KEY = 'chess-kid-v1';
 const DEFAULTS = { showMoves: true, showRisk: true, sound: true, undo: 'inf' };
 const copy = m => ({ pieces: { ...m.pieces }, foe: m.foe });
-const START = { pieces: { R: 1 }, foe: 'K' };
+const START = { pieces: { R: 1 }, foe: 'P' };
 // version changes when the saved stars no longer fit the levels. level counts from 0, and the one after the last step is
 // random. layout is the seed that rebuilds a random level. animals are the prizes, one for each win, in the order they were won
-const save = { version: 5, match: copy(START), level: 0, layout: '', done: [], animals: [], settings: { ...DEFAULTS }, game: null };
+const save = { version: 6, match: copy(START), level: 0, layout: '', done: [], animals: [], settings: { ...DEFAULTS }, game: null };
 const stepCount = match => Engine.stepsOf(match).length;
 const isMatch = m => !!m && FOES.some(f => f.id === m.foe) && !!m.pieces && Object.keys(HOMES).some(t => m.pieces[t]);
 try {
@@ -22,6 +22,8 @@ try {
     if (s.version === save.version && isMatch(s.match) && s.level >= 0 && s.level <= stepCount(s.match)) {
       Object.assign(save, { match: copy(s.match), level: s.level, layout: s.layout || '', game: s.game || null });
       if (Array.isArray(s.done)) save.done = s.done;
+    } else if (s.version === 5 && Array.isArray(s.done)) {
+      save.done = s.done.filter(id => !/-(Kx?|P):/.test(id));     // The levels against discs and pawns changed, and the other stars still fit
     }
     if (Array.isArray(s.animals)) save.animals = s.animals.filter(a => ANIMALS.includes(a));
     Object.assign(save.settings, s.settings);
@@ -168,7 +170,7 @@ function render() {
     el.classList.toggle('top', !!last && last.id === p.id);
     if (now && el.dataset.type !== now.type) {      // Also when a pawn becomes a queen, and when that is undone
       el.dataset.type = now.type;
-      el.innerHTML = now.side === 'b' ? foeArt(now.type, now.eats) : pieceArt(now.type);
+      el.innerHTML = now.side === 'b' ? foeArt(now.type, now.eats, now.move === 'still') : pieceArt(now.type);
     }
     if (now) el.style.transform = `translate(${Engine.file(now.sq) * 100}%,${(7 - Engine.rank(now.sq)) * 100}%)`;
   }
@@ -205,7 +207,7 @@ function render() {
     const go = screen => () => { menu = screen; play('pick'); render(); };
     const box = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids); return d; };
     const foe = FOES.find(f => f.id === draft.foe);
-    const foeName = f => names[f.as] + (f.as === 'K' ? f.eats ? ' that captures' : ' that does not capture' : '');
+    const foeName = f => f.still ? 'cactus' : names[f.as] + (f.as === 'K' ? f.eats ? ' that captures' : ' that does not capture' : '');
     const mine = Object.keys(HOMES).flatMap(t => Array(draft.pieces[t] || 0).fill(t));
     const screens = {
       // Each tap adds a piece, and after the maximum it goes back to zero
@@ -221,7 +223,7 @@ function render() {
           next];
       },
       foe: () => [
-        box('tiles', ...FOES.map(f => button('tile foe' + (f === foe ? ' on' : ''), foeArt(f.as, f.eats), 'Foe: ' + foeName(f),
+        box('tiles', ...FOES.map(f => button('tile foe' + (f === foe ? ' on' : ''), foeArt(f.as, f.eats, f.still), 'Foe: ' + foeName(f),
           () => { draft.foe = f.id; go('levels')(); }))),
         button('back', ICON.back, 'Back to my pieces', go('pieces'))],
       levels: () => {
@@ -229,7 +231,7 @@ function render() {
         return [
           box('match',
             button('chip', mine.map(pieceArt).join(''), 'Change my pieces', go('pieces')),
-            button('chip foe', foeArt(foe.as, foe.eats), 'Change the foe', go('foe'))),
+            button('chip foe', foeArt(foe.as, foe.eats, foe.still), 'Change the foe', go('foe'))),
           box('levels', ...Array.from({ length: steps }, (_, i) => button('lvl' + (i === here ? ' now' : ''),
             (i + 1) + (save.done.includes(starId(draft, i)) ? `<svg class="star" viewBox="0 0 24 24">${STAR}</svg>` : ''),
             'Level ' + (i + 1), () => newGame(draft, i))),
@@ -260,7 +262,7 @@ function render() {
   if (done) {
     $('end').className = over;
     const eater = pos.find(p => p.id === last.id);
-    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : foeArt(eater.type, eater.eats);
+    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : foeArt(eater.type, eater.eats, eater.move === 'still');
     const btns = over === 'win'
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];

@@ -15,7 +15,13 @@ export const pieceArt = t => svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-widt
 export const blackArt = t => svg(`<g fill="#24201d" stroke="#f1dcb8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${SHAPE[t].replace('#2b2119', '#f1dcb8')}</g>`, '0 0 45 45');
 // Disc: a red ring if it captures
 export const discArt = eats => svg(`<circle cx="22.500" cy="22.500" r="20" fill="#1d1b1a" stroke="${eats ? '#e5483f' : '#000'}" stroke-width="${eats ? 3.500 : 1}"/><circle cx="22.500" cy="22.500" r="13.500" fill="none" stroke="#6b6460" stroke-width="1.800"/><circle cx="22.500" cy="22.500" r="7.500" fill="none" stroke="#4b4542" stroke-width="1.500"/>`, '0 0 45 45');
-export const foeArt = (type, eats) => type === 'K' ? discArt(eats) : blackArt(type);
+// A disc that stays still: a cactus in a pot, because a plant cannot walk. The pot is black like every foe
+export const plantArt = svg('<g transform="translate(22.500 22.500) scale(1.18) translate(-22.500 -23)">'
+  + '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#173d22" stroke-width="9.500"><path d="M22.500 28V10.500"/><path d="M22.500 23h-8.500v-6M22.500 20h8.500v-6" stroke-width="7"/></g>'
+  + '<g stroke="#4fae5b" stroke-width="7"><path d="M22.500 28V10.500"/><path d="M22.500 23h-8.500v-6M22.500 20h8.500v-6" stroke-width="4.500"/></g></g>'
+  + '<path d="M13 30h19l-2.500 10h-14z" fill="#1d1b1a" stroke="#f1dcb8" stroke-width="1.200" stroke-linejoin="round"/><rect x="11.500" y="26.500" width="22" height="5" rx="1.500" fill="#1d1b1a" stroke="#f1dcb8" stroke-width="1.200"/>'
+  + '<g fill="#10240f"><circle cx="20.700" cy="13" r="1.200"/><circle cx="24.300" cy="13" r="1.200"/></g><path d="M20.800 16.500q1.700 1.500 3.400 0" fill="none" stroke="#10240f" stroke-width="1.100" stroke-linecap="round"/></g>', '0 0 45 45');
+export const foeArt = (type, eats, still) => type !== 'K' ? blackArt(type) : still ? plantArt : discArt(eats);
 // An animal of the collection: an emoji, sized like the other drawings
 export const animalText = (animal, size) => `<text x="12" y="12" font-size="${size}" text-anchor="middle" dominant-baseline="central">${animal}</text>`;
 export const animalArt = animal => svg(animalText(animal, 19));

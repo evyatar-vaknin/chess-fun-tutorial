@@ -107,10 +107,9 @@ test('knight against knight: the computer skips a turn that would make the captu
   assert.ok(Engine.reply(board(['Na1'], [{ at: 'h8', as: 'N', move: 'random' }]), always(0)));
 });
 
-test('a foe that overlooks captures makes another move instead, and one that never overlooks captures', () => {
-  const foe = miss => board(['Rd4'], [{ at: 'd8', as: 'R', move: 'random', miss }]);
-  for (let i = 0; i < 50; i++) {
-    assert.equal(Engine.reply(foe(1), Engine.rngFrom('miss' + i)).takes, null);
-    assert.equal(Engine.reply(foe(0), Engine.rngFrom('miss' + i)).takes, 'w0');
+test('a foe that can capture always captures, whatever its way of moving', () => {
+  for (const [at, as] of [['d8', 'R'], ['d5', 'K']]) for (const move of ['still', 'random', 'flee']) for (let i = 0; i < 20; i++) {
+    const pos = board(['Rd4', 'Ra1'], [{ at, as, move, slip: 0.5, eats: true }, { at: 'h7', as: 'P', move: 'random' }]);
+    assert.equal(Engine.reply(pos, Engine.rngFrom('eat' + i)).takes, 'w0', `${as} ${move}`);
   }
 });

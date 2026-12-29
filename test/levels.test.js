@@ -1,26 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOMES, FOES, STEPS, RANDOM_FROM } from '../src/rules/levels.js';
+import { HOMES, FOES, STEPS } from '../src/rules/levels.js';
 import { Engine } from '../src/rules/engine.js';
 import { play, allSets } from './player.js';
 
 const matches = foe => allSets().map(pieces => ({ pieces, foe: foe.id }));
 
-test('step data is valid: ten steps for every foe, and only discs and pawns stay still', () => {
+test('step data is valid: ten steps for every foe, only a cactus stays still', () => {
   for (const foe of FOES) {
     const steps = STEPS[foe.steps];
     assert.equal(steps.length, 10, foe.id);
     for (const s of steps) {
       assert.ok(['still', 'random', 'flee'].includes(s.move), foe.id);
-      if (s.move === 'still') assert.ok('KP'.includes(foe.as), foe.id);
+      assert.equal(s.move === 'still', !!foe.still, foe.id);
     }
-    assert.ok(steps.slice(RANDOM_FROM).every(s => s.move !== 'still'), foe.id);
   }
 });
 
-test('only discs come in a kind that does not capture, and there is no black king to choose', () => {
-  assert.deepEqual(FOES.filter(f => !f.eats).map(f => f.id), ['K']);
-  assert.deepEqual(FOES.map(f => f.as), ['K', 'K', 'P', 'N', 'B', 'R', 'Q']);
+test('only a disc and the cactus do not capture, and there is no black king to choose', () => {
+  assert.deepEqual(FOES.filter(f => !f.eats).map(f => f.id), ['K', 'C']);
+  assert.deepEqual(FOES.map(f => f.as), ['P', 'N', 'B', 'R', 'Q', 'K', 'K', 'K']);
 });
 
 test('the same match, level and seed give the same board, and random levels differ', () => {
