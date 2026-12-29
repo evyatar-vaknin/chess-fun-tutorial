@@ -4,7 +4,7 @@
   difficulty, and after them endless random levels. The engine places the foes (Engine.level).
 */
 // The child's pieces: home squares, which also set the maximum count
-export const HOMES = { R: ['a1', 'h1'], B: ['c1', 'f1'], N: ['b1', 'g1'], Q: ['d1'] };
+export const HOMES = { R: ['a1', 'h1'], B: ['c1', 'f1'], N: ['b1', 'g1'], Q: ['d1'], P: ['e2', 'd2', 'c2', 'f2'] };
 /*
   The kinds of foe to choose from, in the order of the menu.
   as:    a black piece: P pawn, N knight, B bishop, R rook, Q queen, K king. C is a cactus, which never moves and never captures
@@ -76,7 +76,7 @@ export const STEPS = {
 };
 // How the child's pieces change the number of foes: the total value of the pieces, up to a limit, and the factor
 export const FORCE = {
-  value: { R: 5, B: 3, N: 2, Q: 9 },
+  value: { R: 5, B: 3, N: 2, Q: 9, P: 1 },
   factors: [{ upTo: 3, by: 0.4 }, { upTo: 5, by: 0.7 }, { upTo: 12, by: 1 }, { upTo: 20, by: 1.4 }, { upTo: 99, by: 1.8 }],
 };
 // Random levels draw their step from here on, counted from 0: without the easiest ones

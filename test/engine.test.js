@@ -50,6 +50,24 @@ test('a pawn reaching the last rank becomes a queen, and the previous position i
   assert.equal(Engine.notation(pos, m), 'e2-e1Q');
 });
 
+test('white pawn: moves up, double step only from rank 2, captures only diagonally, and becomes a queen', () => {
+  const cactus = at => ({ at, as: 'C' });
+  assert.deepEqual(targets(board(['Pe2']), 'w0'), ['e3', 'e4']);
+  assert.deepEqual(targets(board(['Pe3']), 'w0'), ['e4']);
+  assert.deepEqual(targets(board(['Pe2'], [cactus('e3')]), 'w0'), []);
+  assert.deepEqual(targets(board(['Pe2'], [cactus('e4')]), 'w0'), ['e3']);
+  assert.deepEqual(targets(board(['Pe2', 'Nf3'], [cactus('d3')]), 'w0'), ['d3', 'e3', 'e4']);
+  const pos = board(['Pe7'], [cactus('d8')]);
+  assert.equal(by(apply(pos, move(pos, 'w0', 'e8')), 'w0').type, 'Q');
+  assert.equal(Engine.notation(pos, move(pos, 'w0', 'd8')), 'e7xd8Q');
+});
+
+test('a white pawn attacks a king diagonally, and a king does not step onto a square that a pawn attacks', () => {
+  assert.equal(Engine.inCheck(board(['Pd4'], [{ at: 'e5', as: 'K' }])), true);
+  assert.equal(Engine.inCheck(board(['Pe4'], [{ at: 'e5', as: 'K' }])), false);
+  assert.ok(!targets(board(['Pd4'], [{ at: 'e6', as: 'K' }]), 'b0').includes('e5'));
+});
+
 test('a capture removes the piece, and capturing the last one wins', () => {
   const pos = board(['Ra1'], [{ at: 'a5', as: 'C' }]);
   assert.equal(Engine.outcome(pos), null);
@@ -92,6 +110,11 @@ test('a pawn that cannot be saved is left, and the other one runs to become a qu
 
 test('a pawn about to become a queen does', () => {
   assert.equal(Engine.notation(board(['Ra8'], foes('Pe2', 'Nh8')), best(board(['Ra8'], foes('Pe2', 'Nh8')), 'q')), 'e2-e1Q');
+});
+
+test("black stops the child's pawn before it becomes a queen", () => {
+  const pos = board(['Pa7'], foes('Rh1', 'Nh8'));
+  for (let i = 0; i < 20; i++) assert.ok(['a1', 'h7', 'b1'].includes(name(best(pos, 'stop' + i).to)));
 });
 
 test('several captures: the best one is chosen', () => {

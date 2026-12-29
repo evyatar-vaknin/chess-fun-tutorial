@@ -51,18 +51,28 @@ function netScore(pos) {
   Which pieces can force checkmate without a king of their own. Checked with a full search of every position of a lone
   king against each set of two or three pieces: a queen and any other piece, two rooks, or a rook and two others always
   can (over 99% of positions). Every other set of up to three pieces cannot, and larger ones without a queen or a rook
-  were not checked. The game does not use this: the child may play the king with any pieces, for as long as they like
+  were not checked. A pawn counts as the queen it can become. The game does not use this: the child may play the king with any pieces, for as long as they like
 */
-export function canMate({ R, B, N, Q }) {
-  const all = R + B + N + Q;
-  return Q ? all > 1 : R > 1 || R === 1 && all > 2;
+export function canMate({ R = 0, B = 0, N = 0, Q = 0, P = 0 }) {
+  const all = R + B + N + Q + P;
+  return Q || P ? all > 1 : R > 1 || R === 1 && all > 2;
 }
 
-// Every set of pieces the child can choose
+// A lone pawn after the first level almost never beats a bishop, a rook or a queen, and from some starts it cannot at all.
+// The game does not use this either
+export const canBeat = (pieces, foe, n) => foe === 'K' ? canMate(pieces) : n === 0 || !'BRQ'.includes(foe) || Object.keys(pieces).some(t => t !== 'P' && pieces[t]) || pieces.P > 1;
+
+// Every set of pieces without pawns that the child can choose
 export function allSets() {
   const sets = [];
   for (let R = 0; R <= 2; R++) for (let B = 0; B <= 2; B++) for (let N = 0; N <= 2; N++) for (let Q = 0; Q <= 1; Q++) {
     if (R + B + N + Q) sets.push({ R, B, N, Q });
   }
   return sets;
+}
+// Pawns alone, pawns with one other piece, and every piece together. All the sets with pawns are too many to play
+export function pawnSets() {
+  const few = [1, 2, 3, 4].map(P => ({ P }));
+  for (const P of [1, 4]) for (const t of ['R', 'B', 'N', 'Q']) few.push({ [t]: 1, P });
+  return [...few, { R: 2, B: 2, N: 2, Q: 1, P: 4 }];
 }

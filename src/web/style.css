@@ -78,7 +78,7 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .at-foe .tiles{max-width:calc(3*var(--t) + 28px)}
 #menu .foe{background:var(--dark)}
 .match{display:flex;justify-content:center;gap:16px;margin-top:44px}
-#menu .chip{width:auto;height:84px;min-width:84px;max-width:calc(100vw - 140px);padding:6px 10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;background:var(--sel);border-radius:20px}
+#menu .chip{width:auto;height:auto;min-height:84px;min-width:84px;max-width:calc(100vw - 140px);padding:6px 10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;background:var(--sel);border-radius:20px}
 #menu .chip.foe{background:var(--dark)}
 #menu .chip svg{width:64px;height:64px}
 #menu .chip svg:nth-last-child(n+4),#menu .chip svg:nth-last-child(n+4)~svg{width:36px;height:36px}
@@ -99,14 +99,12 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .animal.missing svg{filter:brightness(0);opacity:.4}
 @media (orientation:portrait){ .at-foe{--t:min(130px, calc((100vw - 52px) / 3))} }
 @media (orientation:landscape){
-  #menu{--m:min(76px, calc((var(--vh) - 160px) / 3)); --t:min(150px, calc((100vw - 140px) / 4), calc((var(--vh) - 134px) / 2))}
+  #menu{--m:min(76px, calc((var(--vh) - 160px) / 3)); --t:min(150px, calc((100vw - 140px) / 5), calc((var(--vh) - 134px) / 2))}
   #screen{gap:16px}
-  .tiles{max-width:calc(4*var(--t) + 42px)}
-  .at-foe{--t:min(150px, calc((100vw - 140px) / 5), calc((var(--vh) - 134px) / 2))}
-  .at-foe .tiles{max-width:calc(5*var(--t) + 56px)}
+  .at-foe .tiles,.at-pieces .tiles{max-width:calc(5*var(--t) + 56px)}
   .match{margin-top:0}
   .animals{--a:min(96px, calc((100vw - 220px) / 10), calc((var(--vh) - 56px) / 4));grid-template-columns:repeat(10,var(--a));margin-top:0}
-  #menu .chip{height:72px;flex-wrap:nowrap;max-width:none}
+  #menu .chip{min-height:72px;flex-wrap:nowrap;max-width:none}
   #menu .chip svg{width:56px;height:56px}
   .levels{gap:8px}
 }
