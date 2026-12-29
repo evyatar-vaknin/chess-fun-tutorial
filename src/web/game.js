@@ -207,7 +207,7 @@ function render() {
     const go = screen => () => { menu = screen; play('pick'); render(); };
     const box = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids); return d; };
     const foe = FOES.find(f => f.id === draft.foe);
-    const foeName = f => (f.still ? 'cactus' : names[f.as]) + (f.as === 'K' ? f.eats ? ' that captures' : ' that does not capture' : '');
+    const foeName = f => f.still ? 'cactus' : names[f.as] + (f.as === 'K' ? f.eats ? ' that captures' : ' that does not capture' : '');
     const mine = Object.keys(HOMES).flatMap(t => Array(draft.pieces[t] || 0).fill(t));
     const screens = {
       // Each tap adds a piece, and after the maximum it goes back to zero

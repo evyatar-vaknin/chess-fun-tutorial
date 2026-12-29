@@ -10,7 +10,7 @@ export const HOMES = { R: ['a1', 'h1'], B: ['c1', 'f1'], N: ['b1', 'g1'], Q: ['d
   as:    K disc, which moves one step in any direction, or a black piece: P pawn, N knight, B bishop, R rook, Q queen
   eats:  whether it captures. Black pieces capture, by the rules of chess. A black piece that does not
          capture would be one more row here with eats: false
-  still: a cactus, which is a disc that never moves except to capture
+  still: a cactus, which is a disc that never moves and never captures
   steps: its row in STEPS
 */
 export const FOES = [
@@ -22,11 +22,10 @@ export const FOES = [
   { id: 'K', as: 'K', eats: false, steps: 'disc' },
   { id: 'Kx', as: 'K', eats: true, steps: 'eater' },
   { id: 'C', as: 'K', still: true, eats: false, steps: 'cactus' },
-  { id: 'Cx', as: 'K', still: true, eats: true, steps: 'cactusEater' },
 ];
 /*
   count: how many foes, for a middling set of pieces. FORCE adapts it to the pieces the child chose
-  move:  'still'  stays in place (but still captures, if it captures at all)
+  move:  'still'  stays in place
          'random' random move
          'flee'   runs to a square that is not attacked, if there is one
   slip:  only for flee. The chance (0 to 1) that on a given turn it is careless and moves at random
@@ -59,7 +58,6 @@ export const STEPS = {
   ],
   // A cactus never moves, so only the number rises
   cactus: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6].map(count => ({ count, move: 'still' })),
-  cactusEater: [1, 2, 2, 2, 3, 3, 3, 4, 4, 4].map(count => ({ count, move: 'still' })),
   pawn: [
     { count: 1, move: 'random', rank: 7 },
     { count: 2, move: 'random', rank: 7 },

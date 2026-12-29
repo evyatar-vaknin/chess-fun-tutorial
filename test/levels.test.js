@@ -17,9 +17,9 @@ test('step data is valid: ten steps for every foe, only a cactus stays still', (
   }
 });
 
-test('only discs and cactuses come in a kind that does not capture, and there is no black king to choose', () => {
+test('only a disc and the cactus do not capture, and there is no black king to choose', () => {
   assert.deepEqual(FOES.filter(f => !f.eats).map(f => f.id), ['K', 'C']);
-  assert.deepEqual(FOES.map(f => f.as), ['P', 'N', 'B', 'R', 'Q', 'K', 'K', 'K', 'K']);
+  assert.deepEqual(FOES.map(f => f.as), ['P', 'N', 'B', 'R', 'Q', 'K', 'K', 'K']);
 });
 
 test('the same match, level and seed give the same board, and random levels differ', () => {
@@ -41,10 +41,6 @@ for (const foe of FOES) {
           assert.equal(f.as, foe.as, id);
           assert.equal(f.eats, foe.eats, id);
           if (f.as === 'P') assert.match(f.at, /[567]$/, id);
-        }
-        if (foe.still && foe.eats) {
-          const pos = Engine.start(level), risk = Engine.riskySquares(pos);
-          assert.ok(pos.every(p => p.side === 'w' || !risk.has(p.sq)), `${id}: cactuses guard each other`);
         }
         assert.equal(Engine.outcome(Engine.start(level)), null, id);
         let won = false;
