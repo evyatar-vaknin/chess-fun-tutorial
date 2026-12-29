@@ -1,7 +1,7 @@
 // The screen: drawing, input, sounds and saving. The rules themselves live in rules/
 import { HOMES, FOES } from '../rules/levels.js';
 import { Engine } from '../rules/engine.js';
-import { svg, STAR, pieceArt, pairArt, foeArt, animalText, animalArt, ICON } from './art.js';
+import { svg, STAR, pieceArt, pairArt, foeArt, sleepArt, animalText, animalArt, ICON } from './art.js';
 import { ANIMALS, pickAnimal, throwConfetti, stopConfetti } from './prizes.js';
 
 const $ = id => document.getElementById(id);
@@ -13,18 +13,19 @@ const copy = m => ({ pieces: { ...m.pieces }, foe: m.foe });
 const START = { pieces: { R: 1 }, foe: 'P' };
 // version changes when the saved stars no longer fit the levels. level counts from 0, and the one after the last step is
 // random. layout is the seed that rebuilds a random level. animals are the prizes, one for each win, in the order they were won
-const save = { version: 6, match: copy(START), level: 0, layout: '', done: [], animals: [], settings: { ...DEFAULTS }, game: null };
+const save = { version: 7, match: copy(START), level: 0, layout: '', done: [], animals: [], settings: { ...DEFAULTS }, game: null };
 const stepCount = match => Engine.stepsOf(match).length;
 const isMatch = m => !!m && FOES.some(f => f.id === m.foe) && !!m.pieces && Object.keys(HOMES).some(t => m.pieces[t]);
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s) {
-    if (s.version === save.version && isMatch(s.match) && s.level >= 0 && s.level <= stepCount(s.match)) {
+    // Up to version 6, K was a disc. Its stars are dropped, because the king took its place
+    const discs = s.version < 7 && !!s.match && s.match.foe === 'K';
+    if (s.version >= 6 && s.version <= 7 && isMatch(s.match) && !discs && s.level >= 0 && s.level <= stepCount(s.match)) {
       Object.assign(save, { match: copy(s.match), level: s.level, layout: s.layout || '', game: s.game || null });
-      if (Array.isArray(s.done)) save.done = s.done;
-    } else if (s.version === 5 && Array.isArray(s.done)) {
-      save.done = s.done.filter(id => !/-(Kx?|P):/.test(id));     // The levels against discs and pawns changed, and the other stars still fit
     }
+    const gone = { 5: /-(Kx?|P):/, 6: /-Kx?:/, 7: /^$/ }[s.version];      // In version 6 the levels against pawns changed too
+    if (gone && Array.isArray(s.done)) save.done = s.done.filter(id => !gone.test(id));
     if (Array.isArray(s.animals)) save.animals = s.animals.filter(a => ANIMALS.includes(a));
     Object.assign(save.settings, s.settings);
   }
@@ -47,9 +48,10 @@ const TUNES = [
   [1047, 784, 880, 988, 1047, 0, 1319],
 ];
 const SOUNDS = {
-  pick: () => tone(520, 0, .07), move: () => tone(300, 0, .1, 'triangle', .3), disc: () => tone(190, 0, .12, 'triangle', .3),
+  pick: () => tone(520, 0, .07), move: () => tone(300, 0, .1, 'triangle', .3), foe: () => tone(190, 0, .12, 'triangle', .3),
   take: () => { tone(420, 0, .1, 'triangle', .3); tone(630, .08, .16, 'triangle', .3); },
   no: () => tone(150, 0, .12), eaten: () => { tone(300, 0, .2, 'triangle', .3); tone(200, .18, .35, 'triangle', .3); },
+  check: () => { tone(700, 0, .12, 'triangle', .3); tone(700, .16, .2, 'triangle', .3); }, sleep: () => { tone(330, 0, .4); tone(247, .4, .6); },
   win: () => TUNES[Math.floor(Math.random() * TUNES.length)].forEach((f, i) => f && tone(f, i * .12, .3, 'triangle', .25)),
 };
 function play(what) {
@@ -70,6 +72,8 @@ let first;                                   // The starting position
 let prize;                                   // The animal won in this game. One per game, also when the win is undone and repeated
 const posAt = i => i < 0 ? first : plies[i].pos;
 const live = () => posAt(plies.length - 1);
+const resultAt = i => Engine.outcome(posAt(i), i >= 0 && plies[i].side === 'w' ? 'b' : 'w');      // 'win', 'loss', 'draw' or null
+const result = () => resultAt(plies.length - 1);
 // The next step of the turn (the computer's reply, the ending). There is never more than one.
 // The timer only decides when. If the browser froze it in the background, runPending finishes the turn without it
 function later(fn, ms) {
@@ -98,22 +102,24 @@ function childMove(m) {
   const before = live(), mid = Engine.apply(before, m);
   plies.push({ side: 'w', move: m, text: Engine.notation(before, m), pos: mid });
   selected = null; bulb = false; busy = true;
-  play(m.takes ? 'take' : 'move');
+  const check = Engine.inCheck(mid), king = mid.some(p => p.type === 'K');
+  play(check ? 'check' : m.takes ? 'take' : 'move');
   render();
-  if (Engine.outcome(mid)) return later(finish, 600);
+  if (result()) return later(finish, king ? 2200 : 600);        // Time to see why the king has no move
   const rnd = Engine.rngFrom(seed + plies.filter(p => p.side === 'w').map(p => p.text).join());
   const r = Engine.reply(mid, rnd);
   if (!r) return later(() => { busy = false; render(); }, 340);
   later(() => {
     plies.push({ side: 'b', move: r, text: Engine.notation(mid, r), pos: Engine.apply(mid, r) });
-    play(r.takes ? 'eaten' : 'disc');
+    play(r.takes ? 'eaten' : 'foe');
     render();
-    later(Engine.outcome(live()) ? finish : () => { busy = false; render(); }, r.takes ? 700 : 340);
-  }, 650);
+    later(result() ? finish : () => { busy = false; render(); }, r.takes ? 700 : 340);
+  }, check ? 1300 : 650);
 }
 function finish() {
   busy = false;
-  if (Engine.outcome(live()) === 'win') {
+  if (result() === 'draw') play('sleep');
+  if (result() === 'win') {
     const id = starId(save.match, save.level);
     if (save.level < stepCount(save.match) && !save.done.includes(id)) save.done.push(id);
     if (!prize) save.animals.push(prize = pickAnimal(save.animals));
@@ -154,7 +160,7 @@ function buildPieces() {
   for (const id in sprites) { sprites[id].remove(); delete sprites[id]; }
   for (const p of first) {
     const el = document.createElement('div');
-    el.className = 'pc ' + (p.side === 'b' && p.type === 'K' ? 'disc' : p.type);
+    el.className = 'pc ' + p.type;
     board.append(el); sprites[p.id] = el;
   }
 }
@@ -162,7 +168,7 @@ function render() {
   endDrag();
   const idx = view === null ? plies.length - 1 : view;
   const pos = posAt(idx), last = idx >= 0 ? plies[idx].move : null;
-  const over = Engine.outcome(live()), playing = view === null && !busy && !over;
+  const over = result(), playing = view === null && !busy && !over;
 
   for (const p of first) {
     const now = pos.find(x => x.id === p.id), el = sprites[p.id];
@@ -170,9 +176,17 @@ function render() {
     el.classList.toggle('top', !!last && last.id === p.id);
     if (now && el.dataset.type !== now.type) {      // Also when a pawn becomes a queen, and when that is undone
       el.dataset.type = now.type;
-      el.innerHTML = now.side === 'b' ? foeArt(now.type, now.eats, now.move === 'still') : pieceArt(now.type);
+      el.innerHTML = now.side === 'b' ? foeArt(now.type) : pieceArt(now.type);
     }
     if (now) el.style.transform = `translate(${Engine.file(now.sq) * 100}%,${(7 - Engine.rank(now.sq)) * 100}%)`;
+  }
+  // Check: the king's square glows and an exclamation mark pops up. Checkmate: the king falls over, as on a real board.
+  // Checkmate and stalemate also cross out the squares around the king
+  const king = pos.find(p => p.type === 'K'), check = Engine.inCheck(pos);
+  const stuck = !!king && ['win', 'draw'].includes(resultAt(idx));
+  if (king) {
+    sprites[king.id].classList.toggle('check', check);
+    sprites[king.id].classList.toggle('mated', check && stuck);
   }
   const risk = playing && save.settings.showRisk ? Engine.riskySquares(pos, selected) : new Set();
   const sel = playing && selected ? pos.find(p => p.id === selected) : null;
@@ -180,6 +194,9 @@ function render() {
     el.classList.toggle('last', !!last && (last.from === s || last.to === s));
     el.classList.toggle('sel', !!sel && sel.sq === s);
     el.classList.toggle('risk', risk.has(s));
+    el.classList.toggle('alarm', check && king.sq === s);
+    el.classList.toggle('shut', stuck && s !== king.sq && !Engine.at(pos, s)
+      && Math.abs(Engine.file(s) - Engine.file(king.sq)) < 2 && Math.abs(Engine.rank(s) - Engine.rank(king.sq)) < 2);
   });
   board.querySelectorAll('.mark').forEach(m => m.remove());
   if (sel && (save.settings.showMoves || bulb)) for (const m of Engine.movesOf(pos, sel)) {
@@ -195,7 +212,7 @@ function render() {
     b.className = 'btn ' + cls; b.innerHTML = html; b.setAttribute('aria-label', label); b.onclick = fn;
     return b;
   };
-  const names = { R: 'rook', B: 'bishop', N: 'knight', Q: 'queen', P: 'pawn', K: 'disc' };
+  const names = { R: 'rook', B: 'bishop', N: 'knight', Q: 'queen', P: 'pawn', K: 'king', C: 'cactus' };
   $('btnSound').innerHTML = save.settings.sound ? ICON.soundOn : ICON.soundOff;
   $('btnSound').setAttribute('aria-label', save.settings.sound ? 'Sound is on, tap to turn off' : 'Sound is off, tap to turn on');
 
@@ -207,7 +224,6 @@ function render() {
     const go = screen => () => { menu = screen; play('pick'); render(); };
     const box = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids); return d; };
     const foe = FOES.find(f => f.id === draft.foe);
-    const foeName = f => f.still ? 'cactus' : names[f.as] + (f.as === 'K' ? f.eats ? ' that captures' : ' that does not capture' : '');
     const mine = Object.keys(HOMES).flatMap(t => Array(draft.pieces[t] || 0).fill(t));
     const screens = {
       // Each tap adds a piece, and after the maximum it goes back to zero
@@ -223,15 +239,15 @@ function render() {
           next];
       },
       foe: () => [
-        box('tiles', ...FOES.map(f => button('tile foe' + (f === foe ? ' on' : ''), foeArt(f.as, f.eats, f.still), 'Foe: ' + foeName(f),
-          () => { draft.foe = f.id; go('levels')(); }))),
+        box('tiles', ...FOES.map(f => button('tile foe' + (f === foe ? ' on' : ''), foeArt(f.as), 'Foe: ' + names[f.as],
+          () => { draft = Engine.enough({ ...draft, foe: f.id }); go('levels')(); }))),
         button('back', ICON.back, 'Back to my pieces', go('pieces'))],
       levels: () => {
         const steps = stepCount(draft), here = Engine.matchId(draft) === Engine.matchId(save.match) ? save.level : -1;
         return [
           box('match',
             button('chip', mine.map(pieceArt).join(''), 'Change my pieces', go('pieces')),
-            button('chip foe', foeArt(foe.as, foe.eats, foe.still), 'Change the foe', go('foe'))),
+            button('chip foe', foeArt(foe.as), 'Change the foe', go('foe'))),
           box('levels', ...Array.from({ length: steps }, (_, i) => button('lvl' + (i === here ? ' now' : ''),
             (i + 1) + (save.done.includes(starId(draft, i)) ? `<svg class="star" viewBox="0 0 24 24">${STAR}</svg>` : ''),
             'Level ' + (i + 1), () => newGame(draft, i))),
@@ -262,7 +278,7 @@ function render() {
   if (done) {
     $('end').className = over;
     const eater = pos.find(p => p.id === last.id);
-    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : foeArt(eater.type, eater.eats, eater.move === 'still');
+    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : over === 'draw' ? sleepArt : foeArt(eater.type);
     const btns = over === 'win'
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
@@ -324,7 +340,7 @@ board.addEventListener('pointerdown', e => {
   if (drag && !e.isPrimary) return;                         // Another finger or a palm, while a piece is held
   if (pending && Date.now() > pending.due + 400) runPending();      // The timer should have fired by now
   if (view !== null) return setView(plies.length - 1);     // Touching the board leaves the replay and returns to the game
-  if (busy || Engine.outcome(live())) return;
+  if (busy || result()) return;
   const sq = squareAt(e), here = Engine.at(live(), sq);
   if (sq < 0) return;
   if (here && here.side === 'w') {

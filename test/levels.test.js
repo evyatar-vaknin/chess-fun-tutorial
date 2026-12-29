@@ -4,26 +4,22 @@ import { HOMES, FOES, STEPS } from '../src/rules/levels.js';
 import { Engine } from '../src/rules/engine.js';
 import { play, allSets } from './player.js';
 
-const matches = foe => allSets().map(pieces => ({ pieces, foe: foe.id }));
+const matches = foe => [...new Map(allSets().map(pieces => Engine.enough({ pieces, foe: foe.id })).map(m => [Engine.matchId(m), m])).values()];
 
-test('step data is valid: ten steps for every foe, only a cactus stays still', () => {
+test('step data is valid: ten steps for every foe, and only a cactus has no way of moving', () => {
   for (const foe of FOES) {
     const steps = STEPS[foe.steps];
     assert.equal(steps.length, 10, foe.id);
-    for (const s of steps) {
-      assert.ok(['still', 'random', 'flee'].includes(s.move), foe.id);
-      assert.equal(s.move === 'still', !!foe.still, foe.id);
-    }
+    for (const s of steps) assert.ok(foe.as === 'C' ? !s.move : ['random', 'flee'].includes(s.move), foe.id);
   }
 });
 
-test('only a disc and the cactus do not capture, and there is no black king to choose', () => {
-  assert.deepEqual(FOES.filter(f => !f.eats).map(f => f.id), ['K', 'C']);
-  assert.deepEqual(FOES.map(f => f.as), ['P', 'N', 'B', 'R', 'Q', 'K', 'K', 'K']);
+test('the foes to choose are the black pieces, the king and the cactus', () => {
+  assert.deepEqual(FOES.map(f => f.as), ['P', 'N', 'B', 'R', 'Q', 'K', 'C']);
 });
 
 test('the same match, level and seed give the same board, and random levels differ', () => {
-  const match = { pieces: { R: 1, N: 2 }, foe: 'Kx' };
+  const match = { pieces: { R: 1, N: 2 }, foe: 'N' };
   assert.deepEqual(Engine.level(match, 3), Engine.level(match, 3));
   assert.deepEqual(Engine.level(match, 10, 'x'), Engine.level(match, 10, 'x'));
   assert.notDeepEqual(Engine.level(match, 10, 'x'), Engine.level(match, 10, 'y'));
@@ -39,10 +35,11 @@ for (const foe of FOES) {
         assert.equal(new Set(squares).size, squares.length, `${id}: two pieces on one square`);
         for (const f of level.foes) {
           assert.equal(f.as, foe.as, id);
-          assert.equal(f.eats, foe.eats, id);
           if (f.as === 'P') assert.match(f.at, /[567]$/, id);
         }
-        assert.equal(Engine.outcome(Engine.start(level)), null, id);
+        if (foe.as === 'K') assert.equal(level.foes.length, 1, id);
+        assert.equal(Engine.inCheck(Engine.start(level)), false, id);
+        assert.equal(Engine.outcome(Engine.start(level), 'w'), null, id);
         let won = false;
         for (let i = 0; i < 40 && !won; i++) won = play(level, id + i).result === 'win';
         assert.ok(won, `${id}: never won`);

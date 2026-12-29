@@ -14,34 +14,23 @@ const move = (pos, id, to) => {
 const always = value => () => value;
 
 test('rook: straight lines only, captures the first foe in its way and does not jump over it', () => {
-  const pos = board(['Ra1', 'Rc1'], [{ at: 'a4', move: 'still' }]);
+  const pos = board(['Ra1', 'Rc1'], [{ at: 'a4', as: 'C' }]);
   assert.deepEqual(targets(pos, 'w0'), ['a2', 'a3', 'a4', 'b1']);
   assert.equal(move(pos, 'w0', 'a4').takes, 'b0');
   assert.equal(move(pos, 'w0', 'a3').takes, null);
 });
 
 test('bishop: diagonals only', () => {
-  assert.deepEqual(targets(board(['Bc1'], [{ at: 'e3', move: 'still' }]), 'w0'), ['a3', 'b2', 'd2', 'e3']);
+  assert.deepEqual(targets(board(['Bc1'], [{ at: 'e3', as: 'C' }]), 'w0'), ['a3', 'b2', 'd2', 'e3']);
 });
 
 test('knight: jumps over pieces', () => {
-  const pos = board(['Nb1', 'Ra1', 'Bc1'], [{ at: 'b2', move: 'still' }]);
+  const pos = board(['Nb1', 'Ra1', 'Bc1'], [{ at: 'b2', as: 'C' }]);
   assert.deepEqual(targets(pos, 'w0'), ['a3', 'c3', 'd2']);
 });
 
 test('queen: straight and diagonal, 27 moves from the centre of an empty board', () => {
   assert.equal(targets(board(['Qd4']), 'w0').length, 27);
-});
-
-test('disc: one step in any direction, captures only if set to', () => {
-  const foe = { at: 'e5', move: 'random' };
-  assert.deepEqual(targets(board([], [foe]), 'b0'), ['d4', 'd5', 'd6', 'e4', 'e6', 'f4', 'f5', 'f6']);
-  assert.ok(!targets(board(['Re4'], [foe]), 'b0').includes('e4'));
-  assert.ok(targets(board(['Re4'], [{ ...foe, eats: true }]), 'b0').includes('e4'));
-});
-
-test('a black piece always captures', () => {
-  assert.ok(targets(board(['Ra1'], [{ at: 'a8', as: 'R', move: 'flee' }]), 'b0').includes('a1'));
 });
 
 test('black pawn: moves down, double step only from rank 7, captures only diagonally', () => {
@@ -62,41 +51,92 @@ test('a pawn reaching the last rank becomes a queen, and the previous position i
 });
 
 test('a capture removes the piece, and capturing the last one wins', () => {
-  const pos = board(['Ra1'], [{ at: 'a5', move: 'still' }]);
+  const pos = board(['Ra1'], [{ at: 'a5', as: 'C' }]);
   assert.equal(Engine.outcome(pos), null);
   const m = move(pos, 'w0', 'a5');
   assert.equal(Engine.notation(pos, m), 'Ra1xa5');
   assert.equal(Engine.outcome(apply(pos, m)), 'win');
 });
 
-test('loss when no pieces are left, or when a lone bishop cannot reach the colour of a still disc', () => {
-  assert.equal(Engine.outcome(board([], [{ at: 'a5', move: 'still' }])), 'loss');
-  assert.equal(Engine.outcome(board(['Bc1'], [{ at: 'a4', move: 'still' }])), 'loss');
-  assert.equal(Engine.outcome(board(['Bc1'], [{ at: 'a5', move: 'still' }])), null);
+test('loss when no pieces are left, or when a lone bishop cannot reach the colour of a cactus', () => {
+  assert.equal(Engine.outcome(board([], [{ at: 'a5', as: 'C' }])), 'loss');
+  assert.equal(Engine.outcome(board(['Bc1'], [{ at: 'a4', as: 'C' }])), 'loss');
+  assert.equal(Engine.outcome(board(['Bc1'], [{ at: 'a5', as: 'C' }])), null);
 });
 
-test('risky squares: only from foes that capture', () => {
-  const risky = eats => [...Engine.riskySquares(board(['Ra1'], [{ at: 'h8', move: 'random', eats }]), 'w0')].map(name).sort();
-  assert.deepEqual(risky(true), ['g7', 'g8', 'h7']);
-  assert.deepEqual(risky(false), []);
+test('risky squares: where a foe can capture, and none from a cactus', () => {
+  const risky = as => [...Engine.riskySquares(board(['Ra1'], [{ at: 'h8', as }]), 'w0')].map(name).sort();
+  assert.deepEqual(risky('N'), ['f7', 'g6']);
+  assert.deepEqual(risky('C'), []);
 });
 
-test('computer reply: a still foe does not move, and a foe that can capture does', () => {
-  assert.equal(Engine.reply(board(['Ra1'], [{ at: 'e5', move: 'still' }]), always(0)), null);
-  const m = Engine.reply(board(['Rd4'], [{ at: 'e5', move: 'random', eats: true }]), always(0));
-  assert.equal(m.takes, 'w0');
+test('computer reply: a cactus does not move, and a foe that can capture does', () => {
+  assert.equal(Engine.reply(board(['Ra1'], [{ at: 'e5', as: 'C' }]), always(0)), null);
+  assert.deepEqual(targets(board(['Re4'], [{ at: 'e5', as: 'C' }]), 'b0'), []);
+  assert.equal(Engine.reply(board(['Rd4'], [{ at: 'e5', as: 'Q', move: 'random' }]), always(0)).takes, 'w0');
 });
 
-test('a fleeing disc that never slips goes to a square that is not attacked', () => {
-  const pos = board(['Ra5'], [{ at: 'e5', move: 'flee', slip: 0 }]);
+test('a fleeing foe that never slips goes to a square that is not attacked', () => {
+  const pos = board(['Ra5'], [{ at: 'e5', as: 'N', move: 'flee', slip: 0 }]);
   for (let i = 0; i < 50; i++) {
     const m = Engine.reply(pos, Engine.rngFrom('flee' + i));
     assert.equal(Engine.threatened(apply(pos, m), 'b0'), false);
   }
 });
 
+const king = (at, more) => ({ at, as: 'K', move: 'random', ...more });
+
+test('king: one step, never onto an attacked square, also behind itself on the line of an attack', () => {
+  assert.deepEqual(targets(board([], [king('e5')]), 'b0'), ['d4', 'd5', 'd6', 'e4', 'e6', 'f4', 'f5', 'f6']);
+  assert.deepEqual(targets(board(['Rd1', 'Re1'], [king('e5')]), 'b0'), ['f4', 'f5', 'f6']);
+});
+
+test('king: captures only an unprotected piece, and only that one is marked as risky', () => {
+  const risky = pieces => { const pos = board(pieces, [king('e8')]); return [targets(pos, 'b0').includes('e7'), Engine.riskySquares(pos, null).has(parse('e7'))]; };
+  assert.deepEqual(risky(['Qe7', 'Ra1']), [true, true]);
+  assert.deepEqual(risky(['Qe7', 'Ra7']), [false, false]);
+  assert.equal(Engine.reply(board(['Qe7', 'Ra1'], [king('e8')]), always(0.9)).takes, 'w0');
+});
+
+test('a king is never captured', () => {
+  assert.ok(!targets(board(['Re1', 'Ra1'], [king('e8')]), 'w0').includes('e8'));
+});
+
+test('check, checkmate and stalemate', () => {
+  const state = (pieces, at) => { const pos = board(pieces, [king(at)]); return [Engine.inCheck(pos), Engine.outcome(pos, 'b')]; };
+  assert.deepEqual(state(['Ra7', 'Rb8'], 'e8'), [true, 'win']);
+  assert.deepEqual(state(['Qe7', 'Re1'], 'e8'), [true, 'win']);
+  assert.deepEqual(state(['Ra1', 'Rb8'], 'e8'), [true, null]);
+  assert.deepEqual(state(['Qb6', 'Rh1'], 'a8'), [false, 'draw']);
+  // With the child to move, a king with nowhere to go is not stalemate
+  assert.equal(Engine.outcome(board(['Qb6', 'Rh1'], [king('a8')]), 'w'), null);
+});
+
+test('moves that check and checkmate are written with + and #', () => {
+  const pos = board(['Ra7', 'Rb1', 'Qh1'], [king('e8')]);
+  assert.equal(Engine.notation(pos, move(pos, 'w1', 'b8')), 'Rb1-b8#');
+  assert.equal(Engine.notation(pos, move(pos, 'w2', 'e1')), 'Qh1-e1+');
+  assert.equal(Engine.notation(pos, move(pos, 'w1', 'b2')), 'Rb1-b2');
+});
+
+test('loss against a king as soon as the pieces left cannot force checkmate', () => {
+  const lost = (...pieces) => Engine.outcome(board(pieces, [king('e8')]), 'w') === 'loss';
+  for (const set of [['Qd1'], ['Ra1'], ['Ra1', 'Nb1'], ['Bc1', 'Bf1', 'Nb1']]) assert.ok(lost(...set), set.join());
+  for (const set of [['Qd1', 'Nb1'], ['Qd1', 'Ra1'], ['Ra1', 'Rh1'], ['Ra1', 'Nb1', 'Bc1']]) assert.ok(!lost(...set), set.join());
+});
+
+test('choosing a king fills a weak choice up to a queen and a rook, keeps two rooks, and other foes add nothing', () => {
+  const filled = (pieces, foe = 'K') => Engine.enough({ pieces, foe }).pieces;
+  assert.deepEqual(filled({ R: 1 }), { R: 1, Q: 1 });
+  assert.deepEqual(filled({ N: 1 }), { N: 1, R: 1, Q: 1 });
+  assert.deepEqual(filled({ Q: 1 }), { R: 1, Q: 1 });
+  assert.deepEqual(filled({ R: 2 }), { R: 2 });
+  assert.deepEqual(filled({ R: 2, Q: 1 }), { R: 2, Q: 1 });
+  assert.deepEqual(filled({ Q: 1 }, 'P'), { Q: 1 });
+});
+
 test('the same seed and moves bring the same reply, also after undo', () => {
-  const pos = board(['Ra1'], [{ at: 'd5', move: 'random' }]);
+  const pos = board(['Ra1'], [{ at: 'd5', as: 'N', move: 'random' }]);
   const answer = () => Engine.reply(pos, Engine.rngFrom('seedRa1-a2'));
   assert.deepEqual(answer(), answer());
 });
@@ -108,8 +148,8 @@ test('knight against knight: the computer skips a turn that would make the captu
 });
 
 test('a foe that can capture always captures, whatever its way of moving', () => {
-  for (const [at, as] of [['d8', 'R'], ['d5', 'K']]) for (const move of ['still', 'random', 'flee']) for (let i = 0; i < 20; i++) {
-    const pos = board(['Rd4', 'Ra1'], [{ at, as, move, slip: 0.5, eats: true }, { at: 'h7', as: 'P', move: 'random' }]);
+  for (const [at, as] of [['d8', 'R'], ['d5', 'K']]) for (const move of ['random', 'flee']) for (let i = 0; i < 20; i++) {
+    const pos = board(['Rd4', 'Ra1'], [{ at, as, move, slip: 0.5 }, { at: 'h7', as: 'P', move: 'random' }]);
     assert.equal(Engine.reply(pos, Engine.rngFrom('eat' + i)).takes, 'w0', `${as} ${move}`);
   }
 });

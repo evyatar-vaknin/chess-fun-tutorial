@@ -133,6 +133,20 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   content:"";position:absolute;inset:0;
   background:repeating-linear-gradient(45deg,#d8342c99 0 4px,#d8342c33 4px 10px);
 }
+/* The king in check, and the squares it cannot go to at the end */
+.sq.alarm::before{content:"";position:absolute;inset:0;background:radial-gradient(#ff2d20 25%,#ff2d2066);animation:alarm .4s infinite alternate}
+.pc.check::after{
+  content:"!";position:absolute;z-index:1;top:0;right:0;width:38%;height:38%;border-radius:50%;background:var(--danger);border:2px solid #fff;color:#fff;
+  font-weight:900;font-size:calc(var(--b)/8*.28);line-height:1;display:grid;place-items:center;animation:pop .3s;
+}
+.pc.mated::after{display:none}
+.pc svg{transition:rotate .5s ease-in .3s}
+.pc.mated svg{rotate:90deg}
+.sq.shut::after{
+  content:"";position:absolute;inset:22%;
+  background:linear-gradient(45deg,#0000 42%,var(--danger) 42% 58%,#0000 58%),linear-gradient(-45deg,#0000 42%,var(--danger) 42% 58%,#0000 58%);
+}
+@keyframes alarm{to{opacity:.45}}
 .coord{position:absolute;color:var(--light);font-size:14px;font-weight:600;line-height:var(--rim);text-align:center}
 .coord.f{bottom:0;height:var(--rim);width:calc(var(--b)/8)}
 .coord.r{left:0;width:var(--rim);height:calc(var(--b)/8);line-height:calc(var(--b)/8)}
@@ -147,7 +161,6 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .sq.over::after{content:"";position:absolute;inset:0;border:calc(var(--b)/8*.07) solid #fff}
 .pc.gone{opacity:0;transition-delay:0s,.22s}
 .pc svg{width:88%;height:88%;filter:drop-shadow(0 2px 2px #0006)}
-.pc.disc svg{width:80%;height:80%}
 .mark{position:absolute;width:12.5%;height:12.5%;pointer-events:none;z-index:4;display:grid;place-items:center}
 .mark i{display:block;border-radius:50%}
 .mark.go i{width:34%;height:34%;background:var(--go);border:2px solid #fff}
@@ -196,4 +209,4 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .acts button{flex:1;min-height:48px;border-radius:10px;font-weight:700;font-size:17px}
 #sClose{background:var(--felt);color:var(--cream)} #sReset{background:#ead9bd} #sReset.sure{background:var(--danger);color:#fff}
 
-@media (prefers-reduced-motion:reduce){ .shake,#end,#end.win #endPic{animation:none} }
+@media (prefers-reduced-motion:reduce){ .shake,#end,#end.win #endPic,.sq.alarm::before,.pc.check::after{animation:none} }
