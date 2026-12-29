@@ -105,7 +105,7 @@ function childMove(m) {
   const check = Engine.inCheck(mid), king = mid.some(p => p.type === 'K');
   play(check ? 'check' : m.takes ? 'take' : 'move');
   render();
-  if (result()) return later(finish, king ? 2200 : 600);        // Time to see why the king has no move
+  if (result()) return later(finish, king || result() === 'draw' ? 2200 : 600);        // Time to see why there is no move
   const rnd = Engine.rngFrom(seed + plies.filter(p => p.side === 'w').map(p => p.text).join());
   const r = Engine.reply(mid, rnd);
   if (!r) return later(() => { busy = false; render(); }, 340);
@@ -277,8 +277,8 @@ function render() {
   $('end').hidden = !done;
   if (done) {
     $('end').className = over;
-    const eater = pos.find(p => p.id === last.id);
-    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : over === 'draw' ? sleepArt : foeArt(eater.type);
+    const eater = pos.find(p => p.id === last.id), stuckOne = pos.find(p => p.side !== eater.side && p.type !== 'C');
+    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : over === 'draw' ? sleepArt(stuckOne.type, stuckOne.side === 'b') : foeArt(eater.type);
     const btns = over === 'win'
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];

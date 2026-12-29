@@ -12,6 +12,7 @@ export function play(level, seed, careful = true, limit = 300) {
       let score = (m.takes ? 10 : 0) + rnd() * 2;
       if (careful && next.some(p => p.type === 'K')) score += netScore(next);
       else if (careful) {
+        if (Engine.outcome(next, 'b') === 'draw') score -= 50;
         const risk = Engine.riskySquares(next);
         score += next.filter(p => p.side === 'b' && Engine.threatened(next, p.id)).length
           - 20 * next.filter(p => p.side === 'w' && risk.has(p.sq)).length;

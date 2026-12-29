@@ -15,7 +15,7 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 - A black piece always captures. There are black pawns, knights, bishops, rooks, queens and a king.
 - A pawn that reaches the last rank becomes a queen.
 - There is only ever one king on the board, a black one, and it is never captured. It moves one step in any direction, never onto an attacked square, and must answer a check. It captures a piece next to it only when no other piece protects it.
-- Stalemate, when the king is not attacked and has no legal move, is not a win and not a loss: the king falls asleep, there is no star, and undo is offered.
+- Draw: when the side to move has no legal move, such as a last pawn blocked by the child's piece, or a king that is not attacked and has nowhere to go. It is not a win and not a loss: the stuck piece falls asleep, there is no star, and undo is offered. A board with only cacti is not a draw, because a cactus never moves.
 - Loss: the child has no pieces left, or has only bishops that cannot reach the colour of a foe that always stays on the other colour. Against a king, the child also loses when the pieces left cannot force checkmate: a queen needs any other piece with it, and without a queen it takes two rooks, or a rook and two other pieces.
 
 Exceptions to taking turns:
@@ -38,10 +38,10 @@ The menu opens on the levels of the current match, and the two pictures on top l
 ## Levels
 
 - Every match has ten levels, all open from the start. The star only marks a win.
-- The levels rise by the number of foes and by how clever they are: moving at random, then fleeing. Every black piece moves from the first level. Against a cactus only the number rises. The first levels against pawns start them on their home rank, the farthest from becoming a queen.
-- Black pieces protect each other, at every level and with every kind of piece. When a piece can be captured for free and another move would protect it, the computer always plays such a move. On other turns the pieces keep their protection, but sometimes drift apart: pawns on 3 turns in 10, other pieces on 5 in 10. Without the drift, two pieces guard each other forever, and a lone queen can never win against two rooks or two queens. A lone king and a cactus have nothing to protect with.
-- A foe that can capture always captures. It never overlooks a capture, at any level, and it always captures by the real rules.
-- Against the king the number never rises. The king starts farther from the edge, and more often runs to where it has the most room. Even at level 10 it is careless on one turn in four.
+- The computer plays with the same strength at every level. Only the start makes a level harder: how many foes there are, and where they stand. A foe can be free to capture on the first move, the foes can stand apart, or they can protect each other. Against a cactus only the number rises. Against the king the number never rises, and the king starts farther from the edge.
+- Black has goals: keep its pieces, capture the child's, and bring a pawn to the last rank. It looks a few moves ahead and picks the move that serves them best. A piece that cannot be saved is left, and the turn goes to something useful. The king only runs, to where it has the most room.
+- Black sets traps: between equally good moves it prefers one that offers a protected piece, which the child can capture only at a loss. The square is marked in red like any risky square. The child can set traps too, because a foe that can capture always captures, by the real rules. When it has several captures it takes the best one.
+- On 4 turns in 10, at every level, black is careless and moves at random, though it still captures and still protects a piece about to be captured for free. Without this a lone piece that runs away is never caught: in simulation a lone rook then never won against one bishop.
 - More or stronger pieces for the child bring more foes, except against the king.
 - After level 10 come random levels without end, at the difficulty of levels 5 to 10. The dice button opens one at any time.
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board.
@@ -52,7 +52,7 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - Two ways to move, always both on: touch a piece and then a square, or drag the piece to the square. A piece dropped on a square it cannot reach goes back.
 - A green dot is a free square, and a green ring is a capture. When the marks are off, a bulb button shows them for one turn.
 - Squares where a foe can capture are marked in red. Next to a king these are only the squares that no other piece protects.
-- Check: the king's square glows red, an exclamation mark pops up and a sound plays. Checkmate: the king falls over, and the squares around it are crossed out for two seconds before the win. Stalemate crosses them out too, and then shows the sleeping king.
+- Check: the king's square glows red, an exclamation mark pops up and a sound plays. Checkmate: the king falls over, and the squares around it are crossed out for two seconds before the win. Stalemate crosses them out too, and then shows the sleeping king. Any other draw shows the stuck piece asleep.
 - A win throws confetti, plays one of a few tunes, and gives one animal for the collection. A new animal comes as long as one of the 40 is missing, and after that they repeat and are counted. The animal button shows the last one and how many were won, and opens the collection, where missing animals are shadows. A win that is undone and repeated gives no second animal.
 - One button opens the menu, and a speaker button turns sounds on and off.
 - Undo also takes back the computer's reply. Repeating the same move brings the same reply.
@@ -80,8 +80,8 @@ Everything in the repository is in English: code, comments, tests, documents, co
 - A real Android phone or tablet, including installing the app.
 - The fix for the game freezing after switching to another window. It was tested only in simulation.
 - How dragging feels to a child's finger on a real tablet.
-- How the sounds actually sound, and how a child copes with the difficulty. In simulation, two knights against queens in levels 9 and 10 were the hardest. Against the king, two rooks alone are much harder than a queen and a rook.
-- Whether a child understands the pictures for check, checkmate and stalemate.
+- How the sounds actually sound, and how a child copes with the difficulty. In simulation, knights alone against pawns or queens are the hardest, already from level 2, because a promoted pawn or a queen now hunts them. Against the king, two rooks alone are much harder than a queen and a rook.
+- Whether a child understands the pictures for check, checkmate and a draw.
 
 ## Later, not built
 
