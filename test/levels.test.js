@@ -6,11 +6,11 @@ import { play, allSets } from './player.js';
 
 const matches = foe => [...new Map(allSets().map(pieces => Engine.enough({ pieces, foe: foe.id })).map(m => [Engine.matchId(m), m])).values()];
 
-test('step data is valid: ten steps for every foe, and only a cactus has no way of moving', () => {
+test('step data is valid: ten steps for every foe, and a known start', () => {
   for (const foe of FOES) {
     const steps = STEPS[foe.steps];
     assert.equal(steps.length, 10, foe.id);
-    for (const s of steps) assert.ok(foe.as === 'C' ? !s.move : ['random', 'flee'].includes(s.move), foe.id);
+    for (const s of steps) assert.ok([undefined, 'free', 'apart', 'linked'].includes(s.start) && s.count > 0, foe.id);
   }
 });
 
@@ -35,7 +35,7 @@ for (const foe of FOES) {
         assert.equal(new Set(squares).size, squares.length, `${id}: two pieces on one square`);
         for (const f of level.foes) {
           assert.equal(f.as, foe.as, id);
-          if (f.as === 'P') assert.match(f.at, /[567]$/, id);
+          if (f.as === 'P') assert.match(f.at, /[3567]$/, id);
         }
         if (foe.as === 'K') assert.equal(level.foes.length, 1, id);
         assert.equal(Engine.inCheck(Engine.start(level)), false, id);

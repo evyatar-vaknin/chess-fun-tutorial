@@ -38,10 +38,10 @@ The menu opens on the levels of the current match, and the two pictures on top l
 ## Levels
 
 - Every match has ten levels, all open from the start. The star only marks a win.
-- The levels rise by the number of foes and by how clever they are: moving at random, then fleeing. Every black piece moves from the first level. Against a cactus only the number rises. The first levels against pawns start them on their home rank, the farthest from becoming a queen.
-- Black pieces protect each other, at every level and with every kind of piece. When a piece can be captured for free and another move would protect it, the computer always plays such a move. On other turns the pieces keep their protection, but sometimes drift apart: pawns on 3 turns in 10, other pieces on 5 in 10. Without the drift, two pieces guard each other forever, and a lone queen can never win against two rooks or two queens. A lone king and a cactus have nothing to protect with.
-- A foe that can capture always captures. It never overlooks a capture, at any level, and it always captures by the real rules.
-- Against the king the number never rises. The king starts farther from the edge, and more often runs to where it has the most room. Even at level 10 it is careless on one turn in four.
+- The computer plays with the same strength at every level. Only the start makes a level harder: how many foes there are, and where they stand. A foe can be free to capture on the first move, the foes can stand apart, or they can protect each other. Against a cactus only the number rises. Against the king the number never rises, and the king starts farther from the edge.
+- Black has goals: keep its pieces, capture the child's, and bring a pawn to the last rank. It looks a few moves ahead and picks the move that serves them best. A piece that cannot be saved is left, and the turn goes to something useful. The king only runs, to where it has the most room.
+- Black sets traps: between equally good moves it prefers one that offers a protected piece, which the child can capture only at a loss. The square is marked in red like any risky square. The child can set traps too, because a foe that can capture always captures, by the real rules. When it has several captures it takes the best one.
+- On 4 turns in 10, at every level, black is careless and moves at random, though it still captures and still protects a piece about to be captured for free. Without this a lone piece that runs away is never caught: in simulation a lone rook then never won against one bishop.
 - More or stronger pieces for the child bring more foes, except against the king.
 - After level 10 come random levels without end, at the difficulty of levels 5 to 10. The dice button opens one at any time.
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board.
@@ -80,7 +80,7 @@ Everything in the repository is in English: code, comments, tests, documents, co
 - A real Android phone or tablet, including installing the app.
 - The fix for the game freezing after switching to another window. It was tested only in simulation.
 - How dragging feels to a child's finger on a real tablet.
-- How the sounds actually sound, and how a child copes with the difficulty. In simulation, two knights against queens in levels 9 and 10 were the hardest. Against the king, two rooks alone are much harder than a queen and a rook.
+- How the sounds actually sound, and how a child copes with the difficulty. In simulation, knights alone against pawns or queens are the hardest, already from level 2, because a promoted pawn or a queen now hunts them. Against the king, two rooks alone are much harder than a queen and a rook.
 - Whether a child understands the pictures for check, checkmate and stalemate.
 
 ## Later, not built
