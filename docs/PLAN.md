@@ -61,7 +61,7 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset, which also empties the animal collection.
 - Progress is saved on the device, with no server.
 - The game is an app installed from Chrome, hosted on GitHub Pages. It opens full screen and works without internet. When there is internet, opening the game brings the latest version.
-- The version number is shown small in the bottom left corner of the board's frame, so a parent can check which version the device is running.
+- The version number is shown small below the board, in the bottom left corner of the window, so a parent can check which version the device is running.
 - It must work with touch and mouse, on phone, tablet and computer, in portrait and landscape.
 
 ## Versions

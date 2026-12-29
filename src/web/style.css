@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 @media (orientation:portrait) and (min-width:600px) and (min-height:900px){
   :root{--btn:68px;--gap:14px}
   #app{--b:min(100vw - 40px - var(--rim) - var(--edge), var(--vh) - 2*var(--btn) - 48px - 190px - var(--rim) - var(--edge))}
-  #log{display:flex;width:calc(var(--b) + var(--rim) + var(--edge));height:180px}
+  #log{display:flex;width:calc(var(--b) + var(--rim) + var(--edge));height:164px}
   #btnLog,#nav #logClose{display:none}
 }
 @media (orientation:landscape){
@@ -43,13 +43,26 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   #top{width:auto;height:calc(var(--b) + var(--rim) + var(--edge))}
   #btnMenu{margin:0 0 auto}
 }
+/* An almost square window has no free corner, so the board gives up a little height for the version number */
+@media (orientation:landscape) and (max-aspect-ratio:8/5) and (max-width:999px){
+  #app{--b:min(var(--vh) - 36px - var(--rim) - var(--edge), 100vw - 2*var(--btn) - 46px - var(--rim) - var(--edge))}
+}
 @media (orientation:landscape) and (min-width:1000px) and (min-height:520px){
   #app{--b:min(var(--vh) - 24px - var(--rim) - var(--edge), 100vw - 2*var(--btn) - 300px - var(--rim) - var(--edge))}
   #log{display:flex;width:220px;height:min(560px, calc(var(--b) + var(--rim) + var(--edge)))}
   #btnLog,#nav #logClose{display:none}
 }
+@media (orientation:landscape) and (min-width:1000px) and (min-height:520px) and (max-aspect-ratio:7/4){
+  #app{--b:min(var(--vh) - 36px - var(--rim) - var(--edge), 100vw - 2*var(--btn) - 300px - var(--rim) - var(--edge))}
+}
 
 @media (orientation:portrait){ #app:has(#log.open){justify-content:flex-start} }
+
+/* The bottom left corner of the window, outside the board. Not too close to the edge, because tablet screens have round corners */
+#version{
+  position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));
+  color:var(--cream);opacity:.75;font-size:12px;line-height:1;pointer-events:none;
+}
 
 /* ---------- Buttons ---------- */
 .btn{
@@ -148,8 +161,6 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .coord{position:absolute;color:var(--light);font-size:14px;font-weight:600;line-height:var(--rim);text-align:center}
 .coord.f{bottom:0;height:var(--rim);width:calc(var(--b)/8)}
 .coord.r{left:0;width:var(--rim);height:calc(var(--b)/8);line-height:calc(var(--b)/8)}
-/* In the empty corner of the rim, before the letter a */
-#version{position:absolute;left:4px;bottom:0;color:var(--light);font-size:12px;line-height:var(--rim);white-space:nowrap;pointer-events:none}
 .pc{
   position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center;pointer-events:none;
   transition:transform .32s ease-in-out,opacity .18s linear;z-index:2;
