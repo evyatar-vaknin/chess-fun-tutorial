@@ -61,7 +61,16 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset, which also empties the animal collection.
 - Progress is saved on the device, with no server.
 - The game is an app installed from Chrome, hosted on GitHub Pages. It opens full screen and works without internet. When there is internet, opening the game brings the latest version.
+- The version number is shown small in the bottom left corner of the board's frame, so a parent can check which version the device is running.
 - It must work with touch and mouse, on phone, tablet and computer, in portrait and landscape.
+
+## Versions
+
+- The version is two numbers, such as `1.0`. The first one with a number on the screen is 1.0. Before it, versions were counted 1 to 22.
+- Every pull request that changes the game raises the second number by one from the version on `main`: 1.1, 1.2, and after 1.9 comes 1.10. If `main` moved on before the merge, raise it again. A change only to documents or tests does not raise it.
+- The first number changes only when the owner asks for it.
+- The number is written once, in `src/web/index.html`. It is part of the game's single file, so an old saved copy always shows its own old number. Do not load it from another file.
+- It is not the `version` in `src/web/game.js`, which is the format of the saved progress.
 
 ## Code structure
 

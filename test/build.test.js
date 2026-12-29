@@ -10,6 +10,10 @@ test('the single file is self-contained: no modules and no external files', () =
   assert.equal(html.match(/<\/script>/g).length, 1);
 });
 
+test('the page itself holds the version number, in two parts', () => {
+  for (const html of [buildHtml(), buildAppHtml()]) assert.match(html, /<div id="version">\d+\.\d+<\/div>/);
+});
+
 test('every file the installed app names exists', () => {
   const app = new URL('../src/web/app/', import.meta.url);
   const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', app), 'utf8'));
