@@ -1,5 +1,5 @@
 // How the computer thinks: it looks a few moves ahead and picks the move that serves its goals best.
-// The goals are in worth(): keep its pieces, capture the child's, and bring a pawn to the last rank.
+// The goals are in worth(): keep its pieces, capture the child's, bring a pawn to the last rank, and stop the child's pawns.
 // Between moves that are equally good it prefers one that sets a trap: a piece the child can capture, but only at a loss.
 // It expects the child to answer with the best move, and knows that a black piece that can capture must capture.
 // Not used for a king, whose only goal is to run
@@ -9,7 +9,7 @@ export function makeThinker(pieces) {
   // The board is an array of 64: 0 is empty, a positive code is the child's piece and a negative one is black
   const CODES = ['', 'P', 'N', 'B', 'R', 'Q', 'C'], PAWN = 1, QUEEN = 5;
   const VALUE = [0, 100, 300, 300, 500, 900, 100];
-  const MARCH = [0, 400, 220, 110, 50, 20, 0, 0];    // What a black pawn adds by its rank, counted from 0: more as it gets near
+  const MARCH = [0, 400, 220, 110, 50, 20, 0, 0];    // What a pawn adds by the ranks left to its last one: more as it gets near
   const OVER = 100000;                               // No pieces left. Plies are taken off, so black delays a loss and hurries a win
   // For every piece and square: the squares it can go to, one list for each direction
   const RAYS = CODES.map(type => Array.from({ length: 64 }, (_, sq) => !pieces[type] ? [] : pieces[type].dirs.map(([df, dr]) => {
@@ -28,15 +28,15 @@ export function makeThinker(pieces) {
     for (let sq = 0; sq < 64; sq++) {
       const code = board[sq] * side;
       if (code <= 0) continue;
-      if (code === PAWN) {                           // Only black has pawns
-        const one = sq - 8;
-        if (one < 0) continue;
+      if (code === PAWN) {                           // The child's pawns move up, and black's move down
+        const one = sq + 8 * side;
+        if (one < 0 || one > 63) continue;
         if (!board[one]) {
           quiet.push(sq * 64 + one);
-          if (sq >> 3 === 6 && !board[one - 8]) quiet.push(sq * 64 + one - 8);
+          if (sq >> 3 === (side > 0 ? 1 : 6) && !board[one + 8 * side]) quiet.push(sq * 64 + one + 8 * side);
         }
-        if ((sq & 7) > 0 && board[one - 1] > 0) takes.push(sq * 64 + one - 1);
-        if ((sq & 7) < 7 && board[one + 1] > 0) takes.push(sq * 64 + one + 1);
+        if ((sq & 7) > 0 && board[one - 1] * side < 0) takes.push(sq * 64 + one - 1);
+        if ((sq & 7) < 7 && board[one + 1] * side < 0) takes.push(sq * 64 + one + 1);
         continue;
       }
       for (const ray of RAYS[code][sq]) for (const to of ray) {
@@ -54,15 +54,17 @@ export function makeThinker(pieces) {
     let sum = 0, mine = 0, childs = 0;
     for (let sq = 0; sq < 64; sq++) {
       const code = board[sq];
-      if (code > 0) { childs++; sum -= VALUE[code]; }
+      if (code > 0) { childs++; sum -= VALUE[code] + (code === PAWN ? MARCH[7 - (sq >> 3)] : 0); }
       else if (code < 0) { mine++; sum += VALUE[-code] + (code === -PAWN ? MARCH[sq >> 3] : 0); }
     }
     return !mine ? ply - OVER : !childs ? OVER - ply : sum;
   }
+  // A pawn that reaches the last rank becomes a queen
+  const landed = (code, to) => code === -PAWN && to < 8 ? -QUEEN : code === PAWN && to > 55 ? QUEEN : code;
   // Plays a move, looks on, and takes it back
   function after(move, side, depth, ply, alpha, beta) {
     const from = move >> 6, to = move & 63, code = board[from], hit = board[to];
-    board[to] = code === -PAWN && to < 8 ? -QUEEN : code; board[from] = 0;
+    board[to] = landed(code, to); board[from] = 0;
     const value = -look(-side, depth, ply + 1, -beta, -alpha);
     board[from] = code; board[to] = hit;
     return value;
@@ -93,7 +95,7 @@ export function makeThinker(pieces) {
   // the trap gains nothing from it
   function traps(m, top) {
     const code = board[m.from], hit = board[m.to];
-    board[m.to] = code === -PAWN && m.to < 8 ? -QUEEN : code; board[m.from] = 0;
+    board[m.to] = landed(code, m.to); board[m.from] = 0;
     limit = Infinity;
     const baits = movesFor(1).takes.filter(take => -after(take, 1, 1, 1, -Infinity, Infinity) >= top + VALUE[PAWN]);
     board[m.from] = code; board[m.to] = hit;

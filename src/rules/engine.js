@@ -150,6 +150,13 @@ export const Engine = (() => {
   const whites = match => Object.keys(HOMES).flatMap(t => HOMES[t].slice(0, match.pieces[t] || 0).map(h => t + h));
   const matchId = match => Object.keys(HOMES).filter(t => match.pieces[t]).map(t => t + match.pieces[t]).join('') + '-' + match.foe;
   const stepsOf = match => STEPS[FOES.find(f => f.id === match.foe).steps];
+  // Every pawn of the child has a pawn or a cactus in front of it on its file, so none can become a queen, and there is no
+  // other piece to clear the way, except bishops, which may stand on the wrong colour for it
+  function walledIn(pos) {
+    const mine = pos.filter(p => p.side === 'w'), walled = p => pos.some(d => d.side === 'b' && (d.type === 'P' || d.type === 'C')
+      && file(d.sq) === file(p.sq) && d.sq > p.sq);
+    return mine.some(p => p.type === 'P') && mine.every(p => p.type === 'B' || p.type === 'P' && walled(p));
+  }
   // How far a start is from the wanted one, see STEPS. 0 is exact
   function flaws(pos, want) {
     const foes = pos.filter(p => p.side === 'b'), easy = loose(pos), linked = foes.filter(d => guarded(pos, d)).length;
@@ -160,7 +167,10 @@ export const Engine = (() => {
       apart: 3 * easy.length + linked,
       linked: 3 * easy.length + foes.length - linked,
     };
-    return (knightLock(pos) || inCheck(pos) ? 1000 : 0) + 10 * pos.filter(p => p.side === 'w' && risk.has(p.sq)).length + (wrong[want] || 0);
+    // Capturing the free foe moves a pawn to another file, which must not wall in the pawns either
+    const takes = want === 'free' && easy.length ? pos.filter(p => p.side === 'w').flatMap(p => movesOf(pos, p)).filter(m => m.takes === easy[0].id) : [];
+    const walled = walledIn(pos) || takes.length > 0 && takes.every(m => walledIn(apply(pos, m)));
+    return (knightLock(pos) || inCheck(pos) || walled ? 1000 : 0) + 10 * pos.filter(p => p.side === 'w' && risk.has(p.sq)).length + (wrong[want] || 0);
   }
   // Builds level n of a match, counted from 0. The same match, number and seed always give the same level.
   // After the last step the level is random: the seed also picks its difficulty

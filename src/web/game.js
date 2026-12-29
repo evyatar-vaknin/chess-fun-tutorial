@@ -1,7 +1,7 @@
 // The screen: drawing, input, sounds and saving. The rules themselves live in rules/
 import { HOMES, FOES } from '../rules/levels.js';
 import { Engine } from '../rules/engine.js';
-import { STAR, pieceArt, pairArt, foeArt, animalArt, ICON } from './art.js';
+import { STAR, pieceArt, groupArt, foeArt, animalArt, ICON } from './art.js';
 import { FIGHT_MS, fightArt, resultArt } from './fight.js';
 import { ANIMALS, pickAnimal, throwConfetti, stopConfetti } from './prizes.js';
 
@@ -258,9 +258,9 @@ function render() {
         const next = button('main', ICON.next, 'Choose the foe', go('foe'));
         next.disabled = !mine.length;
         return [
-          box('tiles four', ...Object.keys(HOMES).map(t => {
+          box('tiles', ...Object.keys(HOMES).map(t => {
             const n = draft.pieces[t] || 0;
-            return button('tile' + (n ? ' on' : ''), n > 1 ? pairArt(t) : pieceArt(t), `My ${names[t]}: ${n}`,
+            return button('tile' + (n ? ' on' : ''), n > 1 ? groupArt(t, n) : pieceArt(t), `My ${names[t]}: ${n}`,
               () => { draft.pieces[t] = n >= HOMES[t].length ? 0 : n + 1; play('pick'); render(); });
           })),
           next];

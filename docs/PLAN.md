@@ -13,7 +13,7 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 - A chess piece, white or black, moves and captures only by the real rules.
 - A cactus in a pot is a foe that stays still, because a plant cannot walk. It never captures.
 - A black piece always captures. There are black pawns, knights, bishops, rooks, queens and a king.
-- A pawn that reaches the last rank becomes a queen.
+- A pawn, white or black, that reaches the last rank becomes a queen. There is no en passant, because a capture on an empty square would confuse a young child.
 - There is only ever one king on the board, a black one, and it is never captured. It moves one step in any direction, never onto an attacked square, and must answer a check. It captures a piece next to it only when no other piece protects it.
 - Draw: when the side to move has no legal move, such as a last pawn blocked by the child's piece, or a king that is not attacked and has nowhere to go. It is not a win and not a loss: the two sides shake hands, there is no star, and undo is offered. A board with only cacti is not a draw, because a cactus never moves.
 - Loss: the child has no pieces left, or has only bishops that cannot reach the colour of a foe that always stays on the other colour. Against a king the game never ends because the pieces are too weak for checkmate. It goes on until checkmate, a draw, or no pieces left.
@@ -27,8 +27,8 @@ Exceptions to taking turns:
 
 A game is a match: the child's pieces against one kind of foe. The menu asks one thing per screen.
 
-1. **My pieces:** up to two rooks, two bishops, two knights and one queen, in any mix.
-2. **The foe:** one kind of black piece, the king or a cactus, in this order. The game never adds pieces that the child did not choose, and every foe is open to any pieces, also the king. Checkmate can be forced only with a queen and any other piece, two rooks, or a rook and two other pieces. With less, the child can play for as long as they like but cannot count on winning.
+1. **My pieces:** up to two rooks, two bishops, two knights, one queen and four pawns, in any mix. The pawns start on e2, d2, c2 and f2, in this order, so they are in the centre and leave the rooks' files open.
+2. **The foe:** one kind of black piece, the king or a cactus, in this order. The game never adds pieces that the child did not choose, and every foe is open to any pieces, also the king. Checkmate can be forced only with a queen and any other piece, two rooks, or a rook and two other pieces. A pawn counts here as the queen it can become. With less, the child can play for as long as they like but cannot count on winning.
 3. **The level.**
 
 The first game, and the game after a reset, is one rook against black pawns, so the default is a real chess piece.
@@ -39,13 +39,13 @@ The menu opens on the levels of the current match, and the two pictures on top l
 
 - Every match has ten levels, all open from the start. The star only marks a win.
 - The computer plays with the same strength at every level. Only the start makes a level harder: how many foes there are, and where they stand. A foe can be free to capture on the first move, the foes can stand apart, or they can protect each other. Against a cactus only the number rises. Against the king the number never rises, and the king starts farther from the edge.
-- Black has goals: keep its pieces, capture the child's, and bring a pawn to the last rank. It looks a few moves ahead and picks the move that serves them best. A piece that cannot be saved is left, and the turn goes to something useful. The king only runs, to where it has the most room.
+- Black has goals: keep its pieces, capture the child's, bring a pawn to the last rank, and stop the child's pawns. It looks a few moves ahead and picks the move that serves them best. A piece that cannot be saved is left, and the turn goes to something useful. The king only runs, to where it has the most room.
 - Black sets traps: between equally good moves it prefers one that offers a protected piece, which the child can capture only at a loss. The square is marked in red like any risky square. The child can set traps too, because a foe that can capture always captures, by the real rules. When it has several captures it takes the best one.
 - On 4 turns in 10, at every level, black is careless and moves at random, though it still captures and still protects a piece about to be captured for free. Without this a lone piece that runs away is never caught: in simulation a lone rook then never won against one bishop.
 - More or stronger pieces for the child bring more foes, except against the king.
 - After level 10 come random levels without end, at the difficulty of levels 5 to 10. The dice button opens one at any time.
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board.
-- The engine avoids starts that cannot be won: a foe that a lone bishop can never reach.
+- The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus.
 
 ## Screen
 
@@ -84,7 +84,10 @@ Everything in the repository is in English: code, comments, tests, documents, co
 - How the sounds actually sound, and how a child copes with the difficulty. In simulation, knights alone against pawns or queens are the hardest, already from level 2, because a promoted pawn or a queen now hunts them. Against the king, two rooks alone are much harder than a queen and a rook.
 - Whether a child understands the pictures for check and checkmate, and the handshake for a draw.
 
+- Pawns with a child. In simulation a lone pawn is a fair game only against pawns and a cactus. After level 1 it almost never beats a bishop, a rook or a queen, it often ends without a win against a knight, and it cannot checkmate the king. Two pawns are still weak against those pieces, and four can win every match.
+- A few random levels of pawns against pawns may have no win, because the pawns end up blocking each other. The first ten levels were all won in simulation.
+
 ## Later, not built
 
-- Pawn and king as the child's pieces.
+- King as the child's piece.
 - Voice recordings by the parent.

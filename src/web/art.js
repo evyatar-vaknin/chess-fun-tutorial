@@ -26,8 +26,12 @@ export const foeArt = type => type === 'C' ? plantArt : blackArt(type);
 // An animal of the collection: an emoji, sized like the other drawings
 export const animalText = (animal, size) => `<text x="12" y="12" font-size="${size}" text-anchor="middle" dominant-baseline="central">${animal}</text>`;
 export const animalArt = animal => svg(animalText(animal, 19));
-// Two of the same piece, side by side
-export const pairArt = t => svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(-4 8) scale(.66)">${SHAPE[t]}</g><g transform="translate(19 8) scale(.66)">${SHAPE[t]}</g></g>`, '0 0 45 45');
+// Two to four of the same piece: a pair side by side, and the rest in a second row
+export const groupArt = (t, n) => svg('<g fill="#fffdf6" stroke="#2b2119" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'
+  + Array.from({ length: n }, (_, i) => {
+    const x = n === 3 && i === 2 ? 7.5 : i % 2 ? 19 : -4, y = n < 3 ? 8 : i < 2 ? -4 : 18;
+    return `<g transform="translate(${x} ${y}) scale(${n < 3 ? .66 : .6})">${SHAPE[t]}</g>`;
+  }).join('') + '</g>', '0 0 45 45');
 export const ICON = {
   undo: line('M9 5L4 10l5 5M4.500 10H14a5.500 5.500 0 010 11h-3'),
   again: line('M20 12a8 8 0 11-2.600-5.900M20 3v5h-5'),
