@@ -88,12 +88,22 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .lvl.dice{grid-column:1/-1;width:100%}
 .lvl.dice>svg{width:auto;height:70%}
 .lvl .star{position:absolute;top:-5px;right:-5px;width:24px;height:24px}
+.animals{
+  --a:min(84px, calc((100vw - 56px) / 5), calc((var(--vh) - 150px) / 8));
+  display:grid;grid-template-columns:repeat(5,var(--a));gap:8px;margin-top:48px;
+}
+.animal{position:relative;width:var(--a);height:var(--a);border-radius:16px;background:var(--cream);display:grid;place-items:center}
+.animal svg{width:88%;height:88%}
+.animal.now{background:var(--last)}
+.animal.missing{background:var(--felt-dark)}
+.animal.missing svg{filter:brightness(0);opacity:.4}
 @media (orientation:portrait){ .at-foe{--t:min(130px, calc((100vw - 52px) / 3))} }
 @media (orientation:landscape){
   #menu{--m:min(76px, calc((var(--vh) - 160px) / 3)); --t:min(150px, calc((100vw - 140px) / 4), calc((var(--vh) - 134px) / 2))}
   #screen{gap:16px}
   .tiles,.at-foe .tiles{max-width:calc(4*var(--t) + 42px)}
   .match{margin-top:0}
+  .animals{--a:min(96px, calc((100vw - 220px) / 10), calc((var(--vh) - 56px) / 4));grid-template-columns:repeat(10,var(--a));margin-top:0}
   #menu .chip{height:72px;flex-wrap:nowrap;max-width:none}
   #menu .chip svg{width:56px;height:56px}
   .levels{gap:8px}
@@ -129,6 +139,10 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   transition:transform .32s ease-in-out,opacity .18s linear;z-index:2;
 }
 .pc.top{z-index:3}
+.pc.drag{z-index:5;transition:none}
+.pc.drag svg{scale:1.5}                     /* Large enough to be seen around the finger */
+#board:has(.drag){overflow:visible}
+.sq.over::after{content:"";position:absolute;inset:0;border:calc(var(--b)/8*.07) solid #fff}
 .pc.gone{opacity:0;transition-delay:0s,.22s}
 .pc svg{width:88%;height:88%;filter:drop-shadow(0 2px 2px #0006)}
 .pc.disc svg{width:80%;height:80%}
@@ -144,8 +158,9 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;
   background:#19352ec4;border-radius:8px;animation:fade .25s;
 }
-#endPic{width:42%;height:42%} #endPic svg{width:100%;height:100%}
+#endPic{width:42%;height:42%} #end.win #endPic{width:56%;height:56%} #endPic svg{width:100%;height:100%}
 #end.win #endPic{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none}
 #end .row{display:flex;gap:20px}
 #end .btn{width:clamp(60px,calc(var(--b)*.2),96px);height:clamp(60px,calc(var(--b)*.2),96px)}
 #end .btn.main{background:var(--last)}

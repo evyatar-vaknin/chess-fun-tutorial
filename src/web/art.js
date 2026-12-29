@@ -16,6 +16,9 @@ export const blackArt = t => svg(`<g fill="#24201d" stroke="#f1dcb8" stroke-widt
 // Disc: a red ring if it captures
 export const discArt = eats => svg(`<circle cx="22.500" cy="22.500" r="20" fill="#1d1b1a" stroke="${eats ? '#e5483f' : '#000'}" stroke-width="${eats ? 3.500 : 1}"/><circle cx="22.500" cy="22.500" r="13.500" fill="none" stroke="#6b6460" stroke-width="1.800"/><circle cx="22.500" cy="22.500" r="7.500" fill="none" stroke="#4b4542" stroke-width="1.500"/>`, '0 0 45 45');
 export const foeArt = (type, eats) => type === 'K' ? discArt(eats) : blackArt(type);
+// An animal of the collection: an emoji, sized like the other drawings
+export const animalText = (animal, size) => `<text x="12" y="12" font-size="${size}" text-anchor="middle" dominant-baseline="central">${animal}</text>`;
+export const animalArt = animal => svg(animalText(animal, 19));
 // Two of the same piece, side by side
 export const pairArt = t => svg(`<g fill="#fffdf6" stroke="#2b2119" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(-4 8) scale(.66)">${SHAPE[t]}</g><g transform="translate(19 8) scale(.66)">${SHAPE[t]}</g></g>`, '0 0 45 45');
 export const ICON = {

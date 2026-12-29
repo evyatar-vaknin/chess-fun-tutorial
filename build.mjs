@@ -11,13 +11,13 @@ const WEB = resolve(ROOT, 'src/web');
 const IMPORT = /^import \{[^}]*\} from '(\.[^']+)';\n/gm;
 
 // Collects the modules in dependency order and strips import and export, since everything goes into one file.
-// Only import { a, b } from './file.js' and export const are supported. Any other form stops the build
+// Only import { a, b } from './file.js', export const and export function are supported. Any other form stops the build
 function collect(file, seen = new Set()) {
   if (seen.has(file)) return '';
   seen.add(file);
   const source = readFileSync(file, 'utf8');
   const needed = [...source.matchAll(IMPORT)].map(m => collect(resolve(dirname(file), m[1]), seen)).join('');
-  const body = source.replace(IMPORT, '').replace(/^export const /gm, 'const ');
+  const body = source.replace(IMPORT, '').replace(/^export (const|function) /gm, '$1 ');
   const left = body.match(/^\s*(import|export)\b.*/m);
   if (left) throw new Error(`${file}: unsupported by the build: ${left[0].trim()}`);
   return needed + body + '\n';

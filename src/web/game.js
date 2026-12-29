@@ -1,7 +1,8 @@
 // The screen: drawing, input, sounds and saving. The rules themselves live in rules/
 import { HOMES, FOES } from '../rules/levels.js';
 import { Engine } from '../rules/engine.js';
-import { svg, STAR, pieceArt, pairArt, foeArt, ICON } from './art.js';
+import { svg, STAR, pieceArt, pairArt, foeArt, animalText, animalArt, ICON } from './art.js';
+import { ANIMALS, pickAnimal, throwConfetti, stopConfetti } from './prizes.js';
 
 const $ = id => document.getElementById(id);
 
@@ -11,8 +12,8 @@ const DEFAULTS = { showMoves: true, showRisk: true, sound: true, undo: 'inf' };
 const copy = m => ({ pieces: { ...m.pieces }, foe: m.foe });
 const START = { pieces: { R: 1 }, foe: 'K' };
 // version changes when the saved stars no longer fit the levels. level counts from 0, and the one after the last step is
-// random. layout is the seed that rebuilds a random level
-const save = { version: 5, match: copy(START), level: 0, layout: '', done: [], settings: { ...DEFAULTS }, game: null };
+// random. layout is the seed that rebuilds a random level. animals are the prizes, one for each win, in the order they were won
+const save = { version: 5, match: copy(START), level: 0, layout: '', done: [], animals: [], settings: { ...DEFAULTS }, game: null };
 const stepCount = match => Engine.stepsOf(match).length;
 const isMatch = m => !!m && FOES.some(f => f.id === m.foe) && !!m.pieces && Object.keys(HOMES).some(t => m.pieces[t]);
 try {
@@ -22,6 +23,7 @@ try {
       Object.assign(save, { match: copy(s.match), level: s.level, layout: s.layout || '', game: s.game || null });
       if (Array.isArray(s.done)) save.done = s.done;
     }
+    if (Array.isArray(s.animals)) save.animals = s.animals.filter(a => ANIMALS.includes(a));
     Object.assign(save.settings, s.settings);
   }
 } catch (e) { /* No storage available: play without saving */ }
@@ -35,11 +37,18 @@ function tone(freq, when, len, type = 'sine', vol = .18) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
 }
+// Each tune is a list of notes, 0.12 seconds apart. 0 is a rest
+const TUNES = [
+  [523, 659, 784, 1047],
+  [784, 784, 784, 1047, 0, 784, 1047],
+  [523, 587, 659, 784, 659, 784, 1047],
+  [1047, 784, 880, 988, 1047, 0, 1319],
+];
 const SOUNDS = {
   pick: () => tone(520, 0, .07), move: () => tone(300, 0, .1, 'triangle', .3), disc: () => tone(190, 0, .12, 'triangle', .3),
   take: () => { tone(420, 0, .1, 'triangle', .3); tone(630, .08, .16, 'triangle', .3); },
   no: () => tone(150, 0, .12), eaten: () => { tone(300, 0, .2, 'triangle', .3); tone(200, .18, .35, 'triangle', .3); },
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .13, .3, 'triangle', .25)),
+  win: () => TUNES[Math.floor(Math.random() * TUNES.length)].forEach((f, i) => f && tone(f, i * .12, .3, 'triangle', .25)),
 };
 function play(what) {
   if (!save.settings.sound || document.hidden) return;
@@ -51,11 +60,12 @@ function play(what) {
 }
 
 /* ---------- Game state ---------- */
-let menu = null, draft;                      // The open menu screen: 'pieces', 'foe' or 'levels'. null when the menu is closed
+let menu = null, draft;                      // The open menu screen: 'pieces', 'foe', 'levels' or 'animals'. null when the menu is closed
                                              // draft is the match being chosen. The running game changes only when a level starts
 let seed, plies, undosUsed, selected, bulb, busy, view, pending = null;
 // plies[i] = { side, move, text, pos }, where pos is the position after the move
 let first;                                   // The starting position
+let prize;                                   // The animal won in this game. One per game, also when the win is undone and repeated
 const posAt = i => i < 0 ? first : plies[i].pos;
 const live = () => posAt(plies.length - 1);
 // The next step of the turn (the computer's reply, the ending). There is never more than one.
@@ -71,8 +81,8 @@ function runPending() {
 const stopTimers = () => { if (pending) clearTimeout(pending.timer); pending = null; busy = false; };
 
 function newGame(match, level, layout) {
-  stopTimers();
-  menu = null;
+  stopTimers(); stopConfetti();
+  menu = null; prize = null;
   const random = level >= stepCount(match);
   save.layout = random ? layout || Math.random().toString(36).slice(2) : '';
   save.match = copy(match); save.level = level; save.game = null; store();
@@ -104,7 +114,8 @@ function finish() {
   if (Engine.outcome(live()) === 'win') {
     const id = starId(save.match, save.level);
     if (save.level < stepCount(save.match) && !save.done.includes(id)) save.done.push(id);
-    store(); play('win');
+    if (!prize) save.animals.push(prize = pickAnimal(save.animals));
+    store(); play('win'); throwConfetti();
   }
   render();
 }
@@ -116,7 +127,7 @@ const undoLimit = () => save.settings.undo === 'inf' ? Infinity : +save.settings
 const canUndo = () => plies.length > 0 && undosUsed < undoLimit();
 function undo() {
   if (!canUndo()) return;
-  stopTimers();
+  stopTimers(); stopConfetti();
   while (plies.pop().side !== 'w');          // The computer's reply, then the child's move
   undosUsed++; selected = null; bulb = false; view = null;
   play('pick'); render();
@@ -146,6 +157,7 @@ function buildPieces() {
   }
 }
 function render() {
+  endDrag();
   const idx = view === null ? plies.length - 1 : view;
   const pos = posAt(idx), last = idx >= 0 ? plies[idx].move : null;
   const over = Engine.outcome(live()), playing = view === null && !busy && !over;
@@ -185,6 +197,8 @@ function render() {
   $('btnSound').innerHTML = save.settings.sound ? ICON.soundOn : ICON.soundOff;
   $('btnSound').setAttribute('aria-label', save.settings.sound ? 'Sound is on, tap to turn off' : 'Sound is off, tap to turn on');
 
+  $('btnAnimals').innerHTML = animalArt(save.animals.at(-1) || '🐾') + (save.animals.length ? `<span class="badge">${save.animals.length}</span>` : '');
+
   // The menu: one choice per screen. It opens on the levels, and the two pictures on top lead back to the other choices
   $('menu').hidden = menu === null;
   if (menu !== null) {
@@ -221,7 +235,14 @@ function render() {
             'Level ' + (i + 1), () => newGame(draft, i))),
           button('lvl dice' + (here === steps ? ' now' : ''), ICON.dice, 'Random level', () => newGame(draft, steps)))];
       },
+      // Every animal has a place, and one that was not won yet is a shadow
+      animals: () => [box('animals', ...ANIMALS.map(a => {
+        const n = save.animals.filter(x => x === a).length, el = box('animal' + (n ? '' : ' missing') + (n && a === save.animals.at(-1) ? ' now' : ''));
+        el.innerHTML = animalArt(a) + (n > 1 ? `<span class="badge">${n}</span>` : '');
+        return el;
+      }))],
     };
+    $('menu').setAttribute('aria-label', menu === 'animals' ? 'My animals' : 'Choose pieces, foe and level');
     $('screen').className = 'at-' + menu;
     $('screen').replaceChildren(...screens[menu]());
   }
@@ -239,7 +260,7 @@ function render() {
   if (done) {
     $('end').className = over;
     const eater = pos.find(p => p.id === last.id);
-    $('endPic').innerHTML = over === 'win' ? svg(STAR) : foeArt(eater.type, eater.eats);
+    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : foeArt(eater.type, eater.eats);
     const btns = over === 'win'
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
@@ -276,23 +297,69 @@ function nope() {
   play('no');
   board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
 }
+// Two ways to move: touch a piece and then a square, or drag the piece to the square.
+// drag = { id, pointer, x, y, wasSelected, moving } from touching a piece until letting go. Any render puts the piece back and ends it
+let drag = null;
+function endDrag() {
+  if (!drag) return;
+  sprites[drag.id].classList.remove('drag');
+  squares.forEach(el => el.classList.remove('over'));
+  drag = null;
+}
+// The square under the finger, or -1 outside the board
+function squareAt(e) {
+  const r = board.getBoundingClientRect();
+  const f = Math.floor((e.clientX - r.left) / r.width * 8), k = 7 - Math.floor((e.clientY - r.top) / r.height * 8);
+  return f < 0 || f > 7 || k < 0 || k > 7 ? -1 : k * 8 + f;
+}
+function tryMove(sq) {
+  const pos = live(), m = Engine.movesOf(pos, pos.find(p => p.id === selected)).find(x => x.to === sq);
+  m ? childMove(m) : nope();
+}
 board.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   e.preventDefault();
+  if (drag && !e.isPrimary) return;                         // Another finger or a palm, while a piece is held
   if (pending && Date.now() > pending.due + 400) runPending();      // The timer should have fired by now
   if (view !== null) return setView(plies.length - 1);     // Touching the board leaves the replay and returns to the game
   if (busy || Engine.outcome(live())) return;
-  const r = board.getBoundingClientRect();
-  const f = Math.floor((e.clientX - r.left) / r.width * 8), k = 7 - Math.floor((e.clientY - r.top) / r.height * 8);
-  if (f < 0 || f > 7 || k < 0 || k > 7) return;
-  const sq = k * 8 + f, pos = live(), here = Engine.at(pos, sq);
+  const sq = squareAt(e), here = Engine.at(live(), sq);
+  if (sq < 0) return;
   if (here && here.side === 'w') {
-    selected = selected === here.id ? null : here.id;
-    play('pick'); return render();
+    const wasSelected = selected === here.id;
+    selected = here.id;
+    play('pick'); render();
+    drag = { id: here.id, pointer: e.pointerId, x: e.clientX, y: e.clientY, wasSelected, moving: false };
+    try { board.setPointerCapture(e.pointerId); } catch (err) {}      // Keeps following a finger that leaves the board
+    return;
   }
-  if (!selected) return;
-  const m = Engine.movesOf(pos, pos.find(p => p.id === selected)).find(x => x.to === sq);
-  m ? childMove(m) : nope();
+  if (selected) tryMove(sq);
+});
+board.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const r = board.getBoundingClientRect(), size = r.width / 8, el = sprites[drag.id];
+  if (!drag.moving) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < size / 5) return;      // A finger that shakes a little is still a tap
+    drag.moving = true;
+    el.classList.add('drag');
+  }
+  el.style.transform = `translate(${e.clientX - r.left - size / 2}px,${e.clientY - r.top - size / 2}px)`;
+  const sq = squareAt(e);
+  squares.forEach((s, i) => s.classList.toggle('over', i === sq));
+});
+board.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const { id, moving, wasSelected } = drag, sq = squareAt(e);
+  if (!moving) {
+    endDrag();
+    if (wasSelected) { selected = null; render(); }         // A second tap on the same piece lets go of it
+    return;
+  }
+  render();                                                 // Not a legal square: the piece goes back, and stays selected
+  if (sq >= 0 && sq !== live().find(p => p.id === id).sq) tryMove(sq);
+});
+for (const ev of ['pointercancel', 'lostpointercapture']) board.addEventListener(ev, e => {
+  if (drag && e.pointerId === drag.pointer) render();
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -300,7 +367,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 // On leaving: finish the turn at once and save the game, because Android may freeze or close the page
 function leave() {
   holdEnd(); runPending();
-  save.game = plies.length ? { first, seed, plies, undosUsed } : null;
+  save.game = plies.length ? { first, seed, plies, undosUsed, prize } : null;
   store();
   if (audio) { audio.close().catch(() => {}); audio = null; }     // A new audio channel is opened on return
 }
@@ -312,6 +379,7 @@ addEventListener('focus', () => { if (pending && Date.now() > pending.due + 400)
 
 $('btnMenu').innerHTML = ICON.menu;
 $('btnMenu').onclick = () => { menu = 'levels'; draft = copy(save.match); play('pick'); render(); };
+$('btnAnimals').onclick = () => { menu = 'animals'; draft = copy(save.match); play('pick'); render(); };
 $('menuClose').innerHTML = ICON.close; $('menuClose').onclick = () => { menu = null; render(); };
 $('btnSound').onclick = () => { save.settings.sound = !save.settings.sound; store(); play('pick'); render(); };
 $('btnUndo').onclick = undo;
@@ -365,12 +433,12 @@ bind('sMoves', 'showMoves', 'checked'); bind('sRisk', 'showRisk', 'checked'); bi
 $('sClose').onclick = () => $('settings').hidden = true;
 $('sReset').onclick = e => {
   if (!e.target.classList.contains('sure')) { e.target.className = 'sure'; e.target.textContent = 'Sure? Tap again'; return; }
-  save.done = []; $('settings').hidden = true; newGame(START, 0);
+  save.done = []; save.animals = []; $('settings').hidden = true; newGame(START, 0);
 };
 
 const saved = save.game;
 again();
 if (saved && JSON.stringify(saved.first) === JSON.stringify(first)) {     // Resume an interrupted game
-  ({ seed, plies, undosUsed } = saved);
+  ({ seed, plies, undosUsed, prize = null } = saved);
   render();
 }
