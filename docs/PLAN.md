@@ -43,10 +43,10 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - Black sets traps: between equally good moves it prefers one that offers a protected piece, which the child can capture only at a loss. The square is marked in red like any risky square. The child can set traps too, because a foe that can capture always captures, by the real rules. When it has several captures it takes the best one.
 - On 4 turns in 10, at every level, black is careless and moves at random, though it still captures and still protects a piece about to be captured for free. Without this a lone piece that runs away is never caught: in simulation a lone rook then never won against one bishop.
 - More or stronger pieces for the child bring more foes, except against the king.
-- From level 11 on a set without a rook or a queen gets fewer knights, bishops, rooks or queens against it, because in simulation it could almost never win against more. Against queens the number stops at the one of level 11, and only the start gets harder.
+- From level 11 on a set without a rook or a queen gets fewer knights, bishops, rooks or queens against it, because in simulation it could almost never win against more. Against queens the number stays almost as at level 10, for the same reason, and the new levels are mostly different starts.
 - After level 20 come random levels without end, at the difficulty of levels 5 to 20. The dice button opens one at any time.
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board. A start does not repeat an earlier level of the match, unless there is no other safe one.
-- The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus.
+- The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus, or a start where a foe can capture whatever the child moves first.
 
 ## Screen
 
@@ -95,7 +95,7 @@ Everything in the repository is in English: code, comments, tests, documents, co
 - Whether a child understands the pictures for check and checkmate, and the handshake for a draw.
 
 - Pawns with a child. In simulation a lone pawn is a fair game only against pawns and a cactus. After level 1 it almost never beats a bishop, a rook or a queen, it often ends without a win against a knight, and it cannot checkmate the king. Two pawns are still weak against those pieces, and four can win every match.
-- A few random levels may have no win: pawns against pawns, because the pawns end up blocking each other, and a lone knight against a queen. The twenty fixed levels were all won in simulation.
+- A few random levels of pawns against pawns may have no win, because the pawns end up blocking each other. The twenty fixed levels were all won in simulation.
 
 ## Later, not built
 

@@ -157,6 +157,11 @@ export const Engine = (() => {
       && file(d.sq) === file(p.sq) && d.sq > p.sq);
     return mine.some(p => p.type === 'P') && mine.every(p => p.type === 'B' || p.type === 'P' && walled(p));
   }
+  // Whatever the child moves first, a foe can capture. For a lone knight this is a loss before the game begins
+  const cornered = pos => pos.filter(p => p.side === 'w').flatMap(p => movesOf(pos, p)).every(m => {
+    const next = apply(pos, m), risk = riskySquares(next);
+    return next.some(p => p.side === 'w' && risk.has(p.sq));
+  });
   // How far a start is from the wanted one, see STEPS. 0 is exact
   function flaws(pos, want) {
     const foes = pos.filter(p => p.side === 'b'), easy = loose(pos), linked = foes.filter(d => guarded(pos, d)).length;
@@ -176,7 +181,8 @@ export const Engine = (() => {
   // After the last step the level is random: the seed also picks its difficulty
   function level(match, n, seed = '') {
     const seen = new Set();                       // The starts of the levels before it, so that they do not repeat
-    if (n >= stepsOf(match).length) return build(match, n, seed, seen);
+    const alone = build(match, n, seed, seen);
+    if (n >= stepsOf(match).length || alone.foes.length > 2) return alone;       // Three foes or more practically never repeat
     for (let i = 0; ; i++) {
       const made = build(match, i, seed, seen);
       if (i === n) return made;
@@ -201,7 +207,9 @@ export const Engine = (() => {
     for (let i = 0; i < 200 && bestScore > 0; i++) {
       const spots = [...room];
       const foes = Array.from({ length: total }, () => ({ at: name(spots.splice(Math.floor(rnd() * spots.length), 1)[0]), as: foe.as }));
-      const made = { pieces, foes }, pos = start(made), score = flaws(pos, want) + (seen.has(layoutOf(made)) ? 2 : 0);
+      const made = { pieces, foes }, pos = start(made);
+      let score = flaws(pos, want) + (seen.has(layoutOf(made)) ? 2 : 0);
+      if (score < bestScore && cornered(pos)) score += 1000;        // Checked last, and only when it matters, because it is slow
       if (score < bestScore) { best = made; bestScore = score; }
     }
     return best;

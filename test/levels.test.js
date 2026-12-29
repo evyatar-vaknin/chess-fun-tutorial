@@ -35,3 +35,14 @@ test('no start repeats in the levels of a match', () => {
     assert.equal(new Set(starts).size, starts.length, foe);
   }
 });
+
+test('the child always has a first move after which no foe can capture', () => {
+  for (const foe of ['N', 'B', 'R', 'Q']) for (const pieces of [{ N: 1 }, { P: 1 }, { N: 2 }, { N: 1, P: 1 }]) for (let n = 0; n < 50; n++) {
+    const pos = Engine.start(Engine.level({ pieces, foe }, n, n < 20 ? '' : 's' + n));
+    const safe = pos.filter(p => p.side === 'w').flatMap(p => Engine.movesOf(pos, p)).some(m => {
+      const next = Engine.apply(pos, m), risk = Engine.riskySquares(next);
+      return !next.some(p => p.side === 'w' && risk.has(p.sq));
+    });
+    assert.ok(safe, `${JSON.stringify(pieces)} against ${foe}, level ${n + 1}`);
+  }
+});

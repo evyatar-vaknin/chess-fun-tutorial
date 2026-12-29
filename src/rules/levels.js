@@ -25,7 +25,8 @@ export const FOES = [
 export const SLIP = 0.4;
 /*
   Only the start makes a level harder.
-  count: how many foes, for a middling set of pieces. FORCE adapts it to the pieces the child chose. There is only ever one king
+  count: how many foes, for a middling set of pieces. FORCE adapts it to the pieces the child chose, and the
+         result is rounded, so a count can be a fraction. There is only ever one king
   few:   the same, for a set without a rook or a queen. Such a set is much weaker against many foes than its value says
   start: 'free'   the child can capture a foe on the first move, at no cost. After the first level a foe that is alone is placed
                   as in 'apart', because capturing it is already a win
@@ -91,9 +92,9 @@ export const STEPS = {
     { count: 5, few: 3, start: 'apart' },
     { count: 5, few: 3, start: 'linked' },
     { count: 5, few: 3, start: 'linked' },
-    { count: 6, few: 4, start: 'free' },
-    { count: 6, few: 4, start: 'apart' },
-    { count: 6, few: 4, start: 'linked' },
+    { count: 6, few: 3, start: 'free' },
+    { count: 6, few: 3, start: 'apart' },
+    { count: 6, few: 3, start: 'linked' },
   ],
   rook: [
     ...STRONG,
@@ -110,16 +111,16 @@ export const STEPS = {
   ],
   queen: [
     ...STRONG,
-    { count: 3, few: 2, start: 'free' },
-    { count: 3, few: 2, start: 'free' },
-    { count: 3, few: 2, start: 'free' },
-    { count: 3, few: 2, start: 'apart' },
-    { count: 3, few: 2, start: 'apart' },
-    { count: 3, few: 2, start: 'apart' },
-    { count: 3, few: 2, start: 'linked' },
-    { count: 3, few: 2, start: 'linked' },
-    { count: 3, few: 2, start: 'linked' },
-    { count: 3, few: 2, start: 'linked' },
+    { count: 2.4, few: 2, start: 'free' },
+    { count: 2.4, few: 2, start: 'free' },
+    { count: 2.4, few: 2, start: 'free' },
+    { count: 2.4, few: 2, start: 'apart' },
+    { count: 2.4, few: 2, start: 'apart' },
+    { count: 2.4, few: 2, start: 'apart' },
+    { count: 2.4, few: 2, start: 'linked' },
+    { count: 2.4, few: 2, start: 'linked' },
+    { count: 2.4, few: 2, start: 'linked' },
+    { count: 2.4, few: 2, start: 'linked' },
   ],
 };
 // How the child's pieces change the number of foes: the total value of the pieces, up to a limit, and the factor
