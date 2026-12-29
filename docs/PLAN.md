@@ -12,6 +12,7 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 - The goal of every level: capture all the foes.
 - A chess piece, white or black, moves and captures only by the real rules.
 - A disc is a foe with no icon. It moves one step in any direction, and captures only if the player chose a disc that captures. A red ring marks a disc that captures.
+- A disc that stays still is drawn as a cactus in a pot, because a plant cannot walk. The red ring means the same on it. It is only a drawing: the rules are those of a disc.
 - A black piece always captures. There are black pawns, knights, bishops, rooks and queens.
 - A pawn that reaches the last rank becomes a queen.
 - Kings are never captured, so there is no king on the board yet.

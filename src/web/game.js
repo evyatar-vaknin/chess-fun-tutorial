@@ -168,7 +168,7 @@ function render() {
     el.classList.toggle('top', !!last && last.id === p.id);
     if (now && el.dataset.type !== now.type) {      // Also when a pawn becomes a queen, and when that is undone
       el.dataset.type = now.type;
-      el.innerHTML = now.side === 'b' ? foeArt(now.type, now.eats) : pieceArt(now.type);
+      el.innerHTML = now.side === 'b' ? foeArt(now.type, now.eats, now.move === 'still') : pieceArt(now.type);
     }
     if (now) el.style.transform = `translate(${Engine.file(now.sq) * 100}%,${(7 - Engine.rank(now.sq)) * 100}%)`;
   }
@@ -260,7 +260,7 @@ function render() {
   if (done) {
     $('end').className = over;
     const eater = pos.find(p => p.id === last.id);
-    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : foeArt(eater.type, eater.eats);
+    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : foeArt(eater.type, eater.eats, eater.move === 'still');
     const btns = over === 'win'
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
