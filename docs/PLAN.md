@@ -38,7 +38,8 @@ The menu opens on the levels of the current match, and the two pictures on top l
 ## Levels
 
 - Every match has ten levels, all open from the start. The star only marks a win.
-- The levels rise by the number of foes and by how clever they are: moving at random, then fleeing. Every black piece and disc moves from the first level. Against a cactus only the number rises. In the first levels against pawns, they start on their home rank, the farthest from becoming a queen. In the first levels a foe sometimes overlooks a capture. When it does capture, it is always by the real rules.
+- The levels rise by the number of foes and by how clever they are: moving at random, then fleeing. Every black piece and disc moves from the first level. Against a cactus only the number rises. The first levels against pawns start them on their home rank, the farthest from becoming a queen.
+- A foe that can capture always captures. It never overlooks a capture, at any level, and it always captures by the real rules.
 - More or stronger pieces for the child bring more foes.
 - After level 10 come random levels without end, at the difficulty of levels 5 to 10. The dice button opens one at any time.
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board.

@@ -30,7 +30,6 @@ export const FOES = [
          'random' random move
          'flee'   runs to a square that is not attacked, if there is one
   slip:  only for flee. The chance (0 to 1) that on a given turn it is careless and moves at random
-  miss:  the chance that on a given turn the foe overlooks a capture
   rank:  only for pawns. The rank they all start on. 7 is the farthest from becoming a queen
 */
 export const STEPS = {
@@ -47,56 +46,53 @@ export const STEPS = {
     { count: 4, move: 'flee', slip: 0.25 },
   ],
   eater: [
-    { count: 1, move: 'random', miss: 0.5 },
-    { count: 2, move: 'random', miss: 0.5 },
     { count: 1, move: 'random' },
     { count: 2, move: 'random' },
     { count: 3, move: 'random' },
     { count: 1, move: 'flee', slip: 0.5 },
     { count: 2, move: 'flee', slip: 0.5 },
+    { count: 2, move: 'flee', slip: 0.35 },
     { count: 3, move: 'flee', slip: 0.5 },
+    { count: 3, move: 'flee', slip: 0.35 },
     { count: 4, move: 'flee', slip: 0.5 },
     { count: 4, move: 'flee', slip: 0.35 },
   ],
   // A cactus never moves, so only the number rises
   cactus: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6].map(count => ({ count, move: 'still' })),
-  cactusEater: [
-    { count: 1, move: 'still', miss: 0.5 },
-    { count: 2, move: 'still', miss: 0.5 },
-    ...[2, 2, 3, 3, 3, 4, 4, 4].map(count => ({ count, move: 'still' })),
-  ],
+  cactusEater: [1, 2, 2, 2, 3, 3, 3, 4, 4, 4].map(count => ({ count, move: 'still' })),
   pawn: [
-    { count: 1, move: 'random', miss: 0.9, rank: 7 },
-    { count: 1, move: 'random', miss: 0.5, rank: 7 },
     { count: 1, move: 'random', rank: 7 },
-    { count: 2, move: 'random', miss: 0.5, rank: 7 },
-    { count: 2, move: 'random', miss: 0.5 },
+    { count: 2, move: 'random', rank: 7 },
     { count: 2, move: 'random' },
-    { count: 3, move: 'random', miss: 0.5 },
+    { count: 2, move: 'flee', slip: 0.5 },
+    { count: 3, move: 'random', rank: 7 },
     { count: 3, move: 'random' },
+    { count: 4, move: 'random' },
+    { count: 3, move: 'flee', slip: 0.7 },
     { count: 3, move: 'flee', slip: 0.5 },
     { count: 4, move: 'flee', slip: 0.5 },
   ],
   piece: [
-    { count: 1, move: 'random', miss: 0.9 },
-    { count: 1, move: 'random', miss: 0.5 },
     { count: 1, move: 'random' },
-    { count: 1, move: 'flee', slip: 0.5 },
-    { count: 2, move: 'random', miss: 0.5 },
+    { count: 1, move: 'flee', slip: 0.8 },
+    { count: 1, move: 'flee', slip: 0.6 },
+    { count: 1, move: 'flee', slip: 0.4 },
     { count: 2, move: 'random' },
+    { count: 2, move: 'flee', slip: 0.8 },
     { count: 2, move: 'flee', slip: 0.6 },
     { count: 2, move: 'flee', slip: 0.4 },
     { count: 3, move: 'flee', slip: 0.6 },
     { count: 3, move: 'flee', slip: 0.4 },
-  ],  strong: [
-    { count: 1, move: 'random', miss: 0.9 },
-    { count: 1, move: 'random', miss: 0.5 },
+  ],
+  strong: [
     { count: 1, move: 'random' },
+    { count: 1, move: 'flee', slip: 0.9 },
+    { count: 1, move: 'flee', slip: 0.8 },
     { count: 1, move: 'flee', slip: 0.7 },
     { count: 1, move: 'flee', slip: 0.5 },
-    { count: 2, move: 'random', miss: 0.6 },
-    { count: 2, move: 'random', miss: 0.3 },
     { count: 2, move: 'random' },
+    { count: 2, move: 'flee', slip: 0.9 },
+    { count: 2, move: 'flee', slip: 0.8 },
     { count: 2, move: 'flee', slip: 0.7 },
     { count: 2, move: 'flee', slip: 0.5 },
   ],

@@ -26,7 +26,7 @@ export const Engine = (() => {
   const ahead = p => p.side === 'b' ? -1 : 1;
   const start = level => [
     ...level.pieces.map((p, i) => ({ id: 'w' + i, side: 'w', type: p[0], sq: parse(p.slice(1)) })),
-    ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as || 'K', sq: parse(d.at), move: d.move, slip: d.slip || 0, miss: d.miss || 0, eats: d.eats ?? isPiece(d.as) })),
+    ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as || 'K', sq: parse(d.at), move: d.move, slip: d.slip || 0, eats: d.eats ?? isPiece(d.as) })),
   ];
   const at = (pos, sq) => pos.find(p => p.sq === sq);
 
@@ -93,7 +93,7 @@ export const Engine = (() => {
   function choose(pos, rnd) {
     const discs = pos.filter(p => p.side === 'b');
     const quiet = d => movesOf(pos, d).filter(m => !m.takes);
-    const eating = discs.filter(d => !d.miss || rnd() >= d.miss).flatMap(d => movesOf(pos, d).filter(m => m.takes));
+    const eating = discs.flatMap(d => movesOf(pos, d).filter(m => m.takes));
     if (eating.length) return pick(eating, rnd);
     const movers = discs.filter(d => d.move !== 'still' && quiet(d).length);
     if (!movers.length) return null;
