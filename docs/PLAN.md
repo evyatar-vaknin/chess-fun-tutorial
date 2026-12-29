@@ -43,12 +43,14 @@ The menu opens on the levels of the current match, and the two pictures on top l
 
 ## Screen
 
-- Touch a piece, then a square. A green dot is a free square, and a green ring is a capture. When the marks are off, a bulb button shows them for one turn.
+- Two ways to move, always both on: touch a piece and then a square, or drag the piece to the square. A piece dropped on a square it cannot reach goes back.
+- A green dot is a free square, and a green ring is a capture. When the marks are off, a bulb button shows them for one turn.
 - Squares attacked by a foe are marked in red.
+- A win throws confetti, plays one of a few tunes, and gives one animal for the collection. A new animal comes as long as one of the 40 is missing, and after that they repeat and are counted. The animal button shows the last one and how many were won, and opens the collection, where missing animals are shadows. A win that is undone and repeated gives no second animal.
 - One button opens the menu, and a speaker button turns sounds on and off.
 - Undo also takes back the computer's reply. Repeating the same move brings the same reply.
 - Moves are recorded like `Ra1xa5`, with replay.
-- Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset.
+- Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset, which also empties the animal collection.
 - Progress is saved on the device, with no server.
 - The game is an app installed from Chrome, hosted on GitHub Pages. It opens full screen and works without internet. When there is internet, opening the game brings the latest version.
 - It must work with touch and mouse, on phone, tablet and computer, in portrait and landscape.
@@ -70,6 +72,7 @@ Everything in the repository is in English: code, comments, tests, documents, co
 
 - A real Android phone or tablet, including installing the app.
 - The fix for the game freezing after switching to another window. It was tested only in simulation.
+- How dragging feels to a child's finger on a real tablet.
 - How the sounds actually sound, and how a child copes with the difficulty. In simulation, two knights against queens in levels 9 and 10 were the hardest.
 
 ## Later, not built
