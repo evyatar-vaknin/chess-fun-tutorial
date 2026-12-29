@@ -135,8 +135,15 @@ export const Engine = (() => {
       .filter(s => (foe.as !== 'P' || (rank(s) >= 4 && rank(s) <= 6)) && (only === 'any' || shade(s) === only));
     let best, bestScore = Infinity;
     for (let i = 0; i < 200 && bestScore > 0; i++) {
-      const free = [...room];
-      const foes = Array.from({ length: total }, () => ({ at: name(free.splice(Math.floor(rnd() * free.length), 1)[0]), as: foe.as, eats: foe.eats, ...behavior }));
+      let free = [...room];
+      const foes = [];
+      while (foes.length < total && free.length) {
+        const [s] = free.splice(Math.floor(rnd() * free.length), 1);
+        foes.push({ at: name(s), as: foe.as, eats: foe.eats, ...behavior });
+        // Cactuses that capture keep a distance of one square, or they would guard each other
+        if (foe.still && foe.eats) free = free.filter(f => Math.abs(file(f) - file(s)) > 1 || Math.abs(rank(f) - rank(s)) > 1);
+      }
+      if (foes.length < total) continue;                               // No room was left, so try other squares
       const made = { pieces, foes }, pos = start(made), risk = riskySquares(pos);
       // Still foes that guard each other could never be captured safely
       const guarded = behavior.move === 'still' && foe.eats && pos.some(p => p.side === 'b' && reach(pos, p).some(t => at(pos, t)?.side === 'b'));

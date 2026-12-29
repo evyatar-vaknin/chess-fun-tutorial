@@ -6,21 +6,22 @@ import { play, allSets } from './player.js';
 
 const matches = foe => allSets().map(pieces => ({ pieces, foe: foe.id }));
 
-test('step data is valid: ten steps for every foe, and only discs and pawns stay still', () => {
+test('step data is valid: ten steps for every foe, a cactus always stays still, and besides it only pawns can', () => {
   for (const foe of FOES) {
     const steps = STEPS[foe.steps];
     assert.equal(steps.length, 10, foe.id);
     for (const s of steps) {
       assert.ok(['still', 'random', 'flee'].includes(s.move), foe.id);
-      if (s.move === 'still') assert.ok('KP'.includes(foe.as), foe.id);
+      if (foe.still) assert.equal(s.move, 'still', foe.id);
+      else if (s.move === 'still') assert.equal(foe.as, 'P', foe.id);
     }
-    assert.ok(steps.slice(RANDOM_FROM).every(s => s.move !== 'still'), foe.id);
+    if (!foe.still) assert.ok(steps.slice(RANDOM_FROM).every(s => s.move !== 'still'), foe.id);
   }
 });
 
-test('only discs come in a kind that does not capture, and there is no black king to choose', () => {
-  assert.deepEqual(FOES.filter(f => !f.eats).map(f => f.id), ['K']);
-  assert.deepEqual(FOES.map(f => f.as), ['K', 'K', 'P', 'N', 'B', 'R', 'Q']);
+test('only discs and cactuses come in a kind that does not capture, and there is no black king to choose', () => {
+  assert.deepEqual(FOES.filter(f => !f.eats).map(f => f.id), ['K', 'C']);
+  assert.deepEqual(FOES.map(f => f.as), ['P', 'N', 'B', 'R', 'Q', 'K', 'K', 'K', 'K']);
 });
 
 test('the same match, level and seed give the same board, and random levels differ', () => {
@@ -42,6 +43,10 @@ for (const foe of FOES) {
           assert.equal(f.as, foe.as, id);
           assert.equal(f.eats, foe.eats, id);
           if (f.as === 'P') assert.match(f.at, /[567]$/, id);
+        }
+        if (foe.still && foe.eats) {
+          const pos = Engine.start(level), risk = Engine.riskySquares(pos);
+          assert.ok(pos.every(p => p.side === 'w' || !risk.has(p.sq)), `${id}: cactuses guard each other`);
         }
         assert.equal(Engine.outcome(Engine.start(level)), null, id);
         let won = false;
