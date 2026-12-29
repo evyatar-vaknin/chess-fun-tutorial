@@ -9,14 +9,17 @@ export const HOMES = { R: ['a1', 'h1'], B: ['c1', 'f1'], N: ['b1', 'g1'], Q: ['d
   The kinds of foe to choose from, in the order of the menu.
   as:    a black piece: P pawn, N knight, B bishop, R rook, Q queen, K king. C is a cactus, which never moves and never captures
   steps: its row in STEPS
+  drift: the chance (0 to 1) that on a given turn, when no foe is about to be captured for free, the foes forget to keep
+         protecting each other. Without it, two pieces can guard each other forever and the level cannot be won.
+         Pawns cannot step back and forth, so they drift less. A lone king and a cactus have nothing to protect with
   Every foe is won by capturing all of them, except the king, which is won by checkmate
 */
 export const FOES = [
-  { id: 'P', as: 'P', steps: 'pawn' },
-  { id: 'N', as: 'N', steps: 'piece' },
-  { id: 'B', as: 'B', steps: 'piece' },
-  { id: 'R', as: 'R', steps: 'strong' },
-  { id: 'Q', as: 'Q', steps: 'strong' },
+  { id: 'P', as: 'P', steps: 'pawn', drift: 0.3 },
+  { id: 'N', as: 'N', steps: 'piece', drift: 0.5 },
+  { id: 'B', as: 'B', steps: 'piece', drift: 0.5 },
+  { id: 'R', as: 'R', steps: 'strong', drift: 0.5 },
+  { id: 'Q', as: 'Q', steps: 'strong', drift: 0.5 },
   { id: 'K', as: 'K', steps: 'king' },
   { id: 'C', as: 'C', steps: 'cactus' },
 ];
