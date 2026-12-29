@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HOMES, FOES, STEPS } from '../src/rules/levels.js';
 import { Engine } from '../src/rules/engine.js';
-import { play, allSets } from './player.js';
+import { play, allSets, canMate } from './player.js';
 
-const matches = foe => [...new Map(allSets().map(pieces => Engine.enough({ pieces, foe: foe.id })).map(m => [Engine.matchId(m), m])).values()];
+const matches = foe => allSets().map(pieces => ({ pieces, foe: foe.id }));
 
 test('step data is valid: ten steps for every foe, and a known start', () => {
   for (const foe of FOES) {
@@ -26,7 +26,7 @@ test('the same match, level and seed give the same board, and random levels diff
 });
 
 for (const foe of FOES) {
-  test(`against ${foe.id}: every level has the chosen pieces, one kind of foe, and can be won`, () => {
+  test(`against ${foe.id}: every level has the chosen pieces, one kind of foe, and can be won${foe.as === 'K' ? ' when the pieces can force checkmate' : ''}`, () => {
     for (const match of matches(foe)) for (let n = 0; n <= 10; n++) {
       for (const seed of n < 10 ? [''] : ['a', 'b', 'c']) {
         const level = Engine.level(match, n, seed), id = `${Engine.matchId(match)} level ${n + 1} ${seed}`;
@@ -40,6 +40,7 @@ for (const foe of FOES) {
         if (foe.as === 'K') assert.equal(level.foes.length, 1, id);
         assert.equal(Engine.inCheck(Engine.start(level)), false, id);
         assert.equal(Engine.outcome(Engine.start(level), 'w'), null, id);
+        if (foe.as === 'K' && !canMate(match.pieces)) continue;
         let won = false;
         for (let i = 0; i < 200 && !won; i++) won = play(level, id + i).result === 'win';
         assert.ok(won, `${id}: never won`);

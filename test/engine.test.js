@@ -143,20 +143,10 @@ test('moves that check and checkmate are written with + and #', () => {
   assert.equal(Engine.notation(pos, move(pos, 'w1', 'b2')), 'Rb1-b2');
 });
 
-test('loss against a king as soon as the pieces left cannot force checkmate', () => {
-  const lost = (...pieces) => Engine.outcome(board(pieces, [king('e8')]), 'w') === 'loss';
-  for (const set of [['Qd1'], ['Ra1'], ['Ra1', 'Nb1'], ['Bc1', 'Bf1', 'Nb1']]) assert.ok(lost(...set), set.join());
-  for (const set of [['Qd1', 'Nb1'], ['Qd1', 'Ra1'], ['Ra1', 'Rh1'], ['Ra1', 'Nb1', 'Bc1']]) assert.ok(!lost(...set), set.join());
-});
-
-test('choosing a king fills a weak choice up to a queen and a rook, keeps two rooks, and other foes add nothing', () => {
-  const filled = (pieces, foe = 'K') => Engine.enough({ pieces, foe }).pieces;
-  assert.deepEqual(filled({ R: 1 }), { R: 1, Q: 1 });
-  assert.deepEqual(filled({ N: 1 }), { N: 1, R: 1, Q: 1 });
-  assert.deepEqual(filled({ Q: 1 }), { R: 1, Q: 1 });
-  assert.deepEqual(filled({ R: 2 }), { R: 2 });
-  assert.deepEqual(filled({ R: 2, Q: 1 }), { R: 2, Q: 1 });
-  assert.deepEqual(filled({ Q: 1 }, 'P'), { Q: 1 });
+test('against a king the game goes on with any pieces, and is lost only when none are left', () => {
+  const state = (...pieces) => Engine.outcome(board(pieces, [king('e8')]), 'w');
+  for (const set of [['Qd1'], ['Ra1'], ['Nb1'], ['Bc1'], ['Ra1', 'Nb1']]) assert.equal(state(...set), null, set.join());
+  assert.equal(state(), 'loss');
 });
 
 test('the same seed and moves bring the same reply, also after undo', () => {
