@@ -28,7 +28,7 @@ Exceptions to taking turns:
 A game is a match: the child's pieces against one kind of foe. The menu asks one thing per screen.
 
 1. **My pieces:** up to two rooks, two bishops, two knights and one queen, in any mix.
-2. **The foe:** one kind of black piece, the king or a cactus, in this order. Checkmate needs a queen and a rook, or two rooks, so choosing the king adds the missing rooks to the child's pieces.
+2. **The foe:** one kind of black piece, the king or a cactus, in this order. Checkmate needs a queen and a rook, or two rooks, so choosing the king fills a weaker choice up to a queen and a rook, the easier of the two. Two rooks chosen on purpose stay.
 3. **The level.**
 
 The first game, and the game after a reset, is one rook against black pawns, so the default is a real chess piece.

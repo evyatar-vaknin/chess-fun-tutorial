@@ -148,9 +148,10 @@ export const Engine = (() => {
   // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'P' }, and a short name for the match
   const whites = match => Object.keys(HOMES).flatMap(t => HOMES[t].slice(0, match.pieces[t] || 0).map(h => t + h));
   const matchId = match => Object.keys(HOMES).filter(t => match.pieces[t]).map(t => t + match.pieces[t]).join('') + '-' + match.foe;
-  // Checkmate needs a queen and a rook, or two rooks. Against a king, the missing rooks join the chosen pieces
-  const enough = match => match.foe !== 'K' ? match
-    : { ...match, pieces: { ...match.pieces, R: Math.max(match.pieces.R || 0, match.pieces.Q ? 1 : 2) } };
+  // Checkmate needs a queen and a rook, or two rooks. Against a king, a weaker choice is filled up to a queen and a rook,
+  // because checkmate with them is much easier. Two rooks chosen on purpose stay as they are
+  const enough = match => match.foe !== 'K' || match.pieces.R >= 2 ? match
+    : { ...match, pieces: { ...match.pieces, Q: 1, R: 1 } };
   const stepsOf = match => STEPS[FOES.find(f => f.id === match.foe).steps];
   // Builds level n of a match, counted from 0. The same match, number and seed always give the same level.
   // After the last step the level is random: the seed also picks its difficulty

@@ -125,13 +125,14 @@ test('loss against a king as soon as the pieces left cannot force checkmate', ()
   for (const set of [['Qd1', 'Nb1'], ['Qd1', 'Ra1'], ['Ra1', 'Rh1'], ['Ra1', 'Nb1', 'Bc1']]) assert.ok(!lost(...set), set.join());
 });
 
-test('choosing a king adds the rooks that checkmate needs, and other foes add nothing', () => {
-  const rooks = (pieces, foe = 'K') => Engine.enough({ pieces, foe }).pieces.R;
-  assert.equal(rooks({ N: 1 }), 2);
-  assert.equal(rooks({ R: 1, B: 2 }), 2);
-  assert.equal(rooks({ Q: 1 }), 1);
-  assert.equal(rooks({ Q: 1, R: 2 }), 2);
-  assert.equal(rooks({ Q: 1 }, 'P'), undefined);
+test('choosing a king fills a weak choice up to a queen and a rook, keeps two rooks, and other foes add nothing', () => {
+  const filled = (pieces, foe = 'K') => Engine.enough({ pieces, foe }).pieces;
+  assert.deepEqual(filled({ R: 1 }), { R: 1, Q: 1 });
+  assert.deepEqual(filled({ N: 1 }), { N: 1, R: 1, Q: 1 });
+  assert.deepEqual(filled({ Q: 1 }), { R: 1, Q: 1 });
+  assert.deepEqual(filled({ R: 2 }), { R: 2 });
+  assert.deepEqual(filled({ R: 2, Q: 1 }), { R: 2, Q: 1 });
+  assert.deepEqual(filled({ Q: 1 }, 'P'), { Q: 1 });
 });
 
 test('the same seed and moves bring the same reply, also after undo', () => {
