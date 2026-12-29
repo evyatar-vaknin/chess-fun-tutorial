@@ -153,3 +153,35 @@ test('a foe that can capture always captures, whatever its way of moving', () =>
     assert.equal(Engine.reply(pos, Engine.rngFrom('eat' + i)).takes, 'w0', `${as} ${move}`);
   }
 });
+
+// Protected: if a white piece stood on the square instead, another foe could capture it
+const isProtected = (pos, id) => {
+  const sq = by(pos, id).sq, swapped = pos.map(p => p.id === id ? { id: 'x', side: 'w', type: 'R', sq } : p);
+  return swapped.some(p => p.side === 'b' && movesOf(swapped, p).some(m => m.takes === 'x'));
+};
+
+test('a foe that can be captured for free is protected by another one, with every piece and way of moving', () => {
+  // In each position the white piece attacks b0, and b1 can protect it
+  const cases = [['P', 'Rd1', 'c7'], ['N', 'Rd1', 'g8'], ['B', 'Rd1', 'g6'], ['R', 'Ba2', 'g7'], ['Q', 'Nc3', 'h7']];
+  for (const [as, mine, helper] of cases) for (const how of ['random', 'flee']) {
+    const foe = at => ({ at, as, move: how, slip: 0.5 }), pos = board([mine], [foe('d5'), foe(helper)]);
+    assert.ok(Engine.threatened(pos, 'b0') && !isProtected(pos, 'b0'), as);
+    for (let i = 0; i < 40; i++) {
+      assert.ok(isProtected(apply(pos, Engine.reply(pos, Engine.rngFrom('guard' + i))), 'b0'), `${as} ${how}`);
+    }
+  }
+});
+
+test('a capture comes before protecting', () => {
+  const pos = board(['Rd1', 'Nb6'], [{ at: 'd5', as: 'P', move: 'random' }, { at: 'c7', as: 'P', move: 'random' }]);
+  assert.equal(Engine.reply(pos, always(0)).takes, 'w1');
+});
+
+test('foes that do not drift keep their protection', () => {
+  const rook = at => ({ at, as: 'R', move: 'random' });
+  const pos = board(['Na1'], [rook('d8'), rook('d5')]);
+  for (let i = 0; i < 30; i++) {
+    const rolls = [0.99, i / 30], next = apply(pos, Engine.reply(pos, () => rolls.shift()));      // The first roll is the drift
+    assert.ok(isProtected(next, 'b0') && isProtected(next, 'b1'));
+  }
+});

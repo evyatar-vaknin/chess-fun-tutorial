@@ -39,6 +39,7 @@ The menu opens on the levels of the current match, and the two pictures on top l
 
 - Every match has ten levels, all open from the start. The star only marks a win.
 - The levels rise by the number of foes and by how clever they are: moving at random, then fleeing. Every black piece moves from the first level. Against a cactus only the number rises. The first levels against pawns start them on their home rank, the farthest from becoming a queen.
+- Black pieces protect each other, at every level and with every kind of piece. When a piece can be captured for free and another move would protect it, the computer always plays such a move. On other turns the pieces keep their protection, but sometimes drift apart: pawns on 3 turns in 10, other pieces on 5 in 10. Without the drift, two pieces guard each other forever, and a lone queen can never win against two rooks or two queens. A lone king and a cactus have nothing to protect with.
 - A foe that can capture always captures. It never overlooks a capture, at any level, and it always captures by the real rules.
 - Against the king the number never rises. The king starts farther from the edge, and more often runs to where it has the most room. Even at level 10 it is careless on one turn in four.
 - More or stronger pieces for the child bring more foes, except against the king.

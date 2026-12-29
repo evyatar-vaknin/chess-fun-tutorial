@@ -101,6 +101,8 @@ export const Engine = (() => {
     if (eating.length) return pick(eating, rnd);
     const movers = foes.filter(d => quiet(d).length);
     if (!movers.length) return null;
+    const guards = protecting(pos, movers.flatMap(quiet), rnd);
+    if (guards.length) return pick(guards, rnd);
     const scared = movers.filter(d => d.move === 'flee' && threatened(pos, d.id));
     const d = pick(scared.length ? scared : movers, rnd);
     const all = quiet(d);
@@ -110,6 +112,26 @@ export const Engine = (() => {
       if (safe.length) return pick(safe, rnd);
     }
     return pick(all, rnd);
+  }
+  // A foe is protected when another foe could capture back on its square, and loose when it can be captured for free
+  const guarded = (pos, d) => pos.some(p => p.side === 'b' && p.id !== d.id && reach(pos, p).includes(d.sq));
+  const loose = pos => pos.filter(d => d.side === 'b' && threatened(pos, d.id) && !guarded(pos, d));
+  // The moves with which the foes protect each other best: the fewest loose foes, then the most protected ones.
+  // A loose foe that can be protected always is. When there is none, the foes keep their protection, except on a turn when
+  // they drift. An empty list means that each foe moves in its own way
+  const driftOf = p => FOES.find(f => f.as === p.type).drift || 0;
+  function protecting(pos, moves, rnd) {
+    const foes = pos.filter(p => p.side === 'b');
+    if (foes.length < 2) return [];
+    const danger = loose(pos).map(d => d.id);
+    const after = moves.map(m => {
+      const next = apply(pos, m), safe = next.filter(d => d.side === 'b' && guarded(next, d)), left = loose(next).length;
+      return { m, safe: safe.length, saves: left < danger.length && safe.some(d => danger.includes(d.id)), score: safe.length - 100 * left };
+    });
+    const saving = after.filter(a => a.saves);
+    const list = saving.length ? saving : rnd() < Math.max(...foes.map(driftOf)) ? [] : after.filter(a => a.safe);
+    const top = Math.max(...list.map(a => a.score));
+    return list.filter(a => a.score === top).map(a => a.m);
   }
   // Every move of a king is safe, so a king that flees goes where it has the most room, and towards the centre
   function roomiest(pos, moves) {
