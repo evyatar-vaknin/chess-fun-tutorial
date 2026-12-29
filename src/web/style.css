@@ -148,6 +148,8 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .coord{position:absolute;color:var(--light);font-size:14px;font-weight:600;line-height:var(--rim);text-align:center}
 .coord.f{bottom:0;height:var(--rim);width:calc(var(--b)/8)}
 .coord.r{left:0;width:var(--rim);height:calc(var(--b)/8);line-height:calc(var(--b)/8)}
+/* In the empty corner of the rim, before the letter a */
+#version{position:absolute;left:4px;bottom:0;color:var(--light);font-size:12px;line-height:var(--rim);white-space:nowrap;pointer-events:none}
 .pc{
   position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center;pointer-events:none;
   transition:transform .32s ease-in-out,opacity .18s linear;z-index:2;
