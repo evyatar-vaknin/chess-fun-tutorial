@@ -1,6 +1,6 @@
 // The levels: data only, no rules and no screen
 /*
-  A game is a match: the child's pieces against one kind of foe. Every match has the same ten steps of rising
+  A game is a match: the child's pieces against one kind of foe. Every match has the same twenty steps of rising
   difficulty, and after them endless random levels. The engine places the foes (Engine.level).
 */
 // The child's pieces: home squares, which also set the maximum count
@@ -15,8 +15,8 @@ export const FOES = [
   { id: 'P', as: 'P', steps: 'pawn' },
   { id: 'N', as: 'N', steps: 'piece' },
   { id: 'B', as: 'B', steps: 'piece' },
-  { id: 'R', as: 'R', steps: 'strong' },
-  { id: 'Q', as: 'Q', steps: 'strong' },
+  { id: 'R', as: 'R', steps: 'rook' },
+  { id: 'Q', as: 'Q', steps: 'queen' },
   { id: 'K', as: 'K', steps: 'king' },
   { id: 'C', as: 'C', steps: 'cactus' },
 ];
@@ -26,6 +26,7 @@ export const SLIP = 0.4;
 /*
   Only the start makes a level harder.
   count: how many foes, for a middling set of pieces. FORCE adapts it to the pieces the child chose. There is only ever one king
+  few:   the same, for a set without a rook or a queen. Such a set is much weaker against many foes than its value says
   start: 'free'   the child can capture a foe on the first move, at no cost. After the first level a foe that is alone is placed
                   as in 'apart', because capturing it is already a win
          'apart'  no foe can be captured at once, and none protects another
@@ -33,10 +34,23 @@ export const SLIP = 0.4;
   rank:  the rank they all start on, if it is fixed. For pawns, 7 is the farthest from becoming a queen.
          For a king, 8 is the edge, where checkmate is closest
 */
+// The first ten steps against rooks and against queens
+const STRONG = [
+  { count: 1, start: 'free' },
+  { count: 1, start: 'apart' },
+  { count: 1, start: 'apart' },
+  { count: 1, start: 'apart' },
+  { count: 2, start: 'free' },
+  { count: 2, start: 'free' },
+  { count: 2, start: 'apart' },
+  { count: 2, start: 'apart' },
+  { count: 2, start: 'linked' },
+  { count: 2, start: 'linked' },
+];
 export const STEPS = {
-  king: [8, 8, 8, 7, 7, 7, 6, 6, 5, 5].map(rank => ({ count: 1, rank })),
+  king: [8, 8, 8, 7, 7, 7, 6, 6, 5, 5, 5, 4, 6, 5, 4, 6, 5, 4, 5, 4].map(rank => ({ count: 1, rank })),
   // A cactus never moves, so only the number rises
-  cactus: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6].map(count => ({ count })),
+  cactus: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10].map(count => ({ count })),
   pawn: [
     { count: 1, start: 'free', rank: 7 },
     { count: 2, start: 'apart', rank: 7 },
@@ -48,6 +62,16 @@ export const STEPS = {
     { count: 4, start: 'free' },
     { count: 4, start: 'apart' },
     { count: 4, start: 'linked' },
+    { count: 5, start: 'free' },
+    { count: 5, start: 'apart' },
+    { count: 5, start: 'apart' },
+    { count: 5, start: 'linked' },
+    { count: 5, start: 'linked' },
+    { count: 6, start: 'apart' },
+    { count: 6, start: 'apart' },
+    { count: 6, start: 'apart' },
+    { count: 6, start: 'linked' },
+    { count: 6, start: 'linked' },
   ],
   piece: [
     { count: 1, start: 'free' },
@@ -60,18 +84,42 @@ export const STEPS = {
     { count: 3, start: 'free' },
     { count: 3, start: 'apart' },
     { count: 3, start: 'linked' },
+    { count: 4, few: 3, start: 'free' },
+    { count: 4, few: 3, start: 'apart' },
+    { count: 4, few: 3, start: 'linked' },
+    { count: 5, few: 3, start: 'free' },
+    { count: 5, few: 3, start: 'apart' },
+    { count: 5, few: 3, start: 'linked' },
+    { count: 5, few: 3, start: 'linked' },
+    { count: 6, few: 4, start: 'free' },
+    { count: 6, few: 4, start: 'apart' },
+    { count: 6, few: 4, start: 'linked' },
   ],
-  strong: [
-    { count: 1, start: 'free' },
-    { count: 1, start: 'apart' },
-    { count: 1, start: 'apart' },
-    { count: 1, start: 'apart' },
-    { count: 2, start: 'free' },
-    { count: 2, start: 'free' },
-    { count: 2, start: 'apart' },
-    { count: 2, start: 'apart' },
-    { count: 2, start: 'linked' },
-    { count: 2, start: 'linked' },
+  rook: [
+    ...STRONG,
+    { count: 3, few: 2, start: 'free' },
+    { count: 3, few: 2, start: 'apart' },
+    { count: 3, few: 2, start: 'apart' },
+    { count: 3, few: 2, start: 'linked' },
+    { count: 3, few: 2, start: 'linked' },
+    { count: 4, few: 3, start: 'free' },
+    { count: 4, few: 3, start: 'free' },
+    { count: 4, few: 3, start: 'apart' },
+    { count: 4, few: 3, start: 'apart' },
+    { count: 4, few: 3, start: 'linked' },
+  ],
+  queen: [
+    ...STRONG,
+    { count: 3, few: 2, start: 'free' },
+    { count: 3, few: 2, start: 'free' },
+    { count: 3, few: 2, start: 'free' },
+    { count: 3, few: 2, start: 'apart' },
+    { count: 3, few: 2, start: 'apart' },
+    { count: 3, few: 2, start: 'apart' },
+    { count: 3, few: 2, start: 'linked' },
+    { count: 3, few: 2, start: 'linked' },
+    { count: 3, few: 2, start: 'linked' },
+    { count: 3, few: 2, start: 'linked' },
   ],
 };
 // How the child's pieces change the number of foes: the total value of the pieces, up to a limit, and the factor

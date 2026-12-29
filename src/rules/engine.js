@@ -172,13 +172,23 @@ export const Engine = (() => {
     const walled = walledIn(pos) || takes.length > 0 && takes.every(m => walledIn(apply(pos, m)));
     return (knightLock(pos) || inCheck(pos) || walled ? 1000 : 0) + 10 * pos.filter(p => p.side === 'w' && risk.has(p.sq)).length + (wrong[want] || 0);
   }
-  // Builds level n of a match, counted from 0. The same match, number and seed always give the same level.
+  // Level n of a match, counted from 0. The same match, number and seed always give the same level.
   // After the last step the level is random: the seed also picks its difficulty
   function level(match, n, seed = '') {
+    const seen = new Set();                       // The starts of the levels before it, so that they do not repeat
+    if (n >= stepsOf(match).length) return build(match, n, seed, seen);
+    for (let i = 0; ; i++) {
+      const made = build(match, i, seed, seen);
+      if (i === n) return made;
+      seen.add(layoutOf(made));
+    }
+  }
+  const layoutOf = made => made.foes.map(f => f.at).sort().join();
+  function build(match, n, seed, seen) {
     const rnd = rngFrom(`${matchId(match)}:${n}:${seed}`), steps = stepsOf(match), foe = FOES.find(f => f.id === match.foe);
-    const { count, rank: row, start: wish } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
+    const { count, few = count, rank: row, start: wish } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
     const pieces = whites(match), force = pieces.reduce((sum, p) => sum + FORCE.value[p[0]], 0);
-    const total = foe.as === 'K' ? 1 : Math.max(1, Math.round(count * FORCE.factors.find(f => force <= f.upTo).by));
+    const total = foe.as === 'K' ? 1 : Math.max(1, Math.round((pieces.some(p => 'RQ'.includes(p[0])) ? count : few) * FORCE.factors.find(f => force <= f.upTo).by));
     // One capture wins against a foe that is alone, so it is free only at the first level
     const want = total === 1 && n > 0 && wish === 'free' ? 'apart' : wish;
     // Bishops of one colour cannot reach a foe that always stays on the other colour
@@ -191,7 +201,7 @@ export const Engine = (() => {
     for (let i = 0; i < 200 && bestScore > 0; i++) {
       const spots = [...room];
       const foes = Array.from({ length: total }, () => ({ at: name(spots.splice(Math.floor(rnd() * spots.length), 1)[0]), as: foe.as }));
-      const made = { pieces, foes }, pos = start(made), score = flaws(pos, want);
+      const made = { pieces, foes }, pos = start(made), score = flaws(pos, want) + (seen.has(layoutOf(made)) ? 2 : 0);
       if (score < bestScore) { best = made; bestScore = score; }
     }
     return best;
