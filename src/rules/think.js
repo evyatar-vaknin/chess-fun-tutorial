@@ -73,8 +73,9 @@ export function makeThinker(pieces) {
     const now = -side * worth(ply);
     if (Math.abs(now) > OVER / 2 || nodes > limit) return now;
     const { takes, quiet } = movesFor(side), forced = side < 0 && takes.length > 0;
+    if (!takes.length && !quiet.length) return 0;      // A draw: better than losing pieces, and worse than being ahead
     let best = -Infinity;
-    if (depth <= 0 && !forced || !takes.length && !quiet.length) {
+    if (depth <= 0 && !forced) {
       best = now;
       if (best >= beta) return best;
       if (best > alpha) alpha = best;

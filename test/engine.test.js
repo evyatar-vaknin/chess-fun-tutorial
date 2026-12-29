@@ -200,3 +200,12 @@ test('a capture comes before protecting', () => {
   const pos = board(['Rd1', 'Nb6'], [{ at: 'd5', as: 'P' }, { at: 'c7', as: 'P' }]);
   assert.equal(Engine.reply(pos, always(0)).takes, 'w1');
 });
+
+test('a side with no legal move is a draw, and a board with only cacti is not', () => {
+  assert.equal(Engine.outcome(board(['Re4'], foes('Pe5')), 'b'), 'draw');
+  assert.equal(Engine.outcome(board(['Re4'], foes('Pe5')), 'w'), null);
+  assert.equal(Engine.outcome(board(['Re4'], foes('Pe5', 'Pa7')), 'b'), null);
+  assert.equal(Engine.outcome(board(['Rd4'], foes('Pe5')), 'b'), null);                // It can capture
+  assert.equal(Engine.outcome(board(['Pe4'], foes('Pe5')), 'w'), 'draw');              // The child too
+  assert.equal(Engine.outcome(board(['Re4'], foes('Ce5')), 'b'), null);
+});

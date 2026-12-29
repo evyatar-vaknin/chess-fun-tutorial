@@ -15,7 +15,7 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 - A black piece always captures. There are black pawns, knights, bishops, rooks, queens and a king.
 - A pawn that reaches the last rank becomes a queen.
 - There is only ever one king on the board, a black one, and it is never captured. It moves one step in any direction, never onto an attacked square, and must answer a check. It captures a piece next to it only when no other piece protects it.
-- Stalemate, when the king is not attacked and has no legal move, is not a win and not a loss: the king falls asleep, there is no star, and undo is offered.
+- Draw: when the side to move has no legal move, such as a last pawn blocked by the child's piece, or a king that is not attacked and has nowhere to go. It is not a win and not a loss: the stuck piece falls asleep, there is no star, and undo is offered. A board with only cacti is not a draw, because a cactus never moves.
 - Loss: the child has no pieces left, or has only bishops that cannot reach the colour of a foe that always stays on the other colour. Against a king, the child also loses when the pieces left cannot force checkmate: a queen needs any other piece with it, and without a queen it takes two rooks, or a rook and two other pieces.
 
 Exceptions to taking turns:
@@ -52,7 +52,7 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - Two ways to move, always both on: touch a piece and then a square, or drag the piece to the square. A piece dropped on a square it cannot reach goes back.
 - A green dot is a free square, and a green ring is a capture. When the marks are off, a bulb button shows them for one turn.
 - Squares where a foe can capture are marked in red. Next to a king these are only the squares that no other piece protects.
-- Check: the king's square glows red, an exclamation mark pops up and a sound plays. Checkmate: the king falls over, and the squares around it are crossed out for two seconds before the win. Stalemate crosses them out too, and then shows the sleeping king.
+- Check: the king's square glows red, an exclamation mark pops up and a sound plays. Checkmate: the king falls over, and the squares around it are crossed out for two seconds before the win. Stalemate crosses them out too, and then shows the sleeping king. Any other draw shows the stuck piece asleep.
 - A win throws confetti, plays one of a few tunes, and gives one animal for the collection. A new animal comes as long as one of the 40 is missing, and after that they repeat and are counted. The animal button shows the last one and how many were won, and opens the collection, where missing animals are shadows. A win that is undone and repeated gives no second animal.
 - One button opens the menu, and a speaker button turns sounds on and off.
 - Undo also takes back the computer's reply. Repeating the same move brings the same reply.
@@ -81,7 +81,7 @@ Everything in the repository is in English: code, comments, tests, documents, co
 - The fix for the game freezing after switching to another window. It was tested only in simulation.
 - How dragging feels to a child's finger on a real tablet.
 - How the sounds actually sound, and how a child copes with the difficulty. In simulation, knights alone against pawns or queens are the hardest, already from level 2, because a promoted pawn or a queen now hunts them. Against the king, two rooks alone are much harder than a queen and a rook.
-- Whether a child understands the pictures for check, checkmate and stalemate.
+- Whether a child understands the pictures for check, checkmate and a draw.
 
 ## Later, not built
 

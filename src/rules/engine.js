@@ -144,12 +144,15 @@ export const Engine = (() => {
   }
   const kingOf = pos => pos.find(p => p.type === 'K');
   const inCheck = pos => { const k = kingOf(pos); return !!k && attacked(pos, k.sq); };
-  // turn is the side to move. 'draw' is stalemate: the king is not attacked, and has no legal move
+  // The side to move has no legal move. A cactus never moves, so a board with only cacti is not stuck
+  const isStuck = (pos, turn) => pos.some(p => p.side === turn && p.type !== 'C') && !pos.some(p => p.side === turn && movesOf(pos, p).length);
+  // turn is the side to move. 'draw' is stalemate: that side has no legal move, and its king, if it has one, is not attacked
   function outcome(pos, turn) {
     const king = kingOf(pos);
     if (king && turn === 'b' && !movesOf(pos, king).length) return inCheck(pos) ? 'win' : 'draw';
     if (!pos.some(p => p.side === 'b')) return 'win';
-    return !pos.some(p => p.side === 'w') || wrongShade(pos) || king && !canMate(pos) ? 'loss' : null;
+    if (!pos.some(p => p.side === 'w') || wrongShade(pos) || king && !canMate(pos)) return 'loss';
+    return isStuck(pos, turn) ? 'draw' : null;
   }
 
   // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'P' }, and a short name for the match

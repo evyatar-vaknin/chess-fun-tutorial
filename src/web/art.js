@@ -21,8 +21,8 @@ export const plantArt = svg('<g transform="translate(22.500 22.500) scale(1.18) 
   + '<path d="M13 30h19l-2.500 10h-14z" fill="#1d1b1a" stroke="#f1dcb8" stroke-width="1.200" stroke-linejoin="round"/><rect x="11.500" y="26.500" width="22" height="5" rx="1.500" fill="#1d1b1a" stroke="#f1dcb8" stroke-width="1.200"/>'
   + '<g fill="#10240f"><circle cx="20.700" cy="13" r="1.200"/><circle cx="24.300" cy="13" r="1.200"/></g><path d="M20.800 16.500q1.700 1.500 3.400 0" fill="none" stroke="#10240f" stroke-width="1.100" stroke-linecap="round"/></g>', '0 0 45 45');
 export const foeArt = type => type === 'C' ? plantArt : blackArt(type);
-// Stalemate: the king has nowhere to go and nobody attacks it, so it falls asleep and the game stops
-export const sleepArt = svg(`<g transform="translate(0 6) scale(.86)" fill="#24201d" stroke="#f1dcb8" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${SHAPE.K}</g>`
+// A draw: a piece with nowhere to go falls asleep and the game stops
+export const sleepArt = (type, black) => svg(`<g transform="translate(0 6) scale(.86)" fill="${black ? '#24201d' : '#fffdf6'}" stroke="${black ? '#f1dcb8' : '#2b2119'}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${SHAPE[type]}</g>`
   + '<g fill="none" stroke="#fffdf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M29 11h5l-5 6h5" stroke-width="1.700"/><path d="M36 2h7l-7 8h7"/></g>', '0 0 45 45');
 // An animal of the collection: an emoji, sized like the other drawings
 export const animalText = (animal, size) => `<text x="12" y="12" font-size="${size}" text-anchor="middle" dominant-baseline="central">${animal}</text>`;

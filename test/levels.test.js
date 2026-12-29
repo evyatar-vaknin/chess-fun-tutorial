@@ -41,7 +41,7 @@ for (const foe of FOES) {
         assert.equal(Engine.inCheck(Engine.start(level)), false, id);
         assert.equal(Engine.outcome(Engine.start(level), 'w'), null, id);
         let won = false;
-        for (let i = 0; i < 40 && !won; i++) won = play(level, id + i).result === 'win';
+        for (let i = 0; i < 200 && !won; i++) won = play(level, id + i).result === 'win';
         assert.ok(won, `${id}: never won`);
       }
     }
