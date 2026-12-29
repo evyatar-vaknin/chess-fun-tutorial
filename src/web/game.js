@@ -1,7 +1,8 @@
 // The screen: drawing, input, sounds and saving. The rules themselves live in rules/
 import { HOMES, FOES } from '../rules/levels.js';
 import { Engine } from '../rules/engine.js';
-import { svg, STAR, pieceArt, pairArt, foeArt, sleepArt, animalText, animalArt, ICON } from './art.js';
+import { STAR, pieceArt, pairArt, foeArt, animalArt, ICON } from './art.js';
+import { FIGHT_MS, fightArt, resultArt } from './fight.js';
 import { ANIMALS, pickAnimal, throwConfetti, stopConfetti } from './prizes.js';
 
 const $ = id => document.getElementById(id);
@@ -51,7 +52,10 @@ const SOUNDS = {
   pick: () => tone(520, 0, .07), move: () => tone(300, 0, .1, 'triangle', .3), foe: () => tone(190, 0, .12, 'triangle', .3),
   take: () => { tone(420, 0, .1, 'triangle', .3); tone(630, .08, .16, 'triangle', .3); },
   no: () => tone(150, 0, .12), eaten: () => { tone(300, 0, .2, 'triangle', .3); tone(200, .18, .35, 'triangle', .3); },
-  check: () => { tone(700, 0, .12, 'triangle', .3); tone(700, .16, .2, 'triangle', .3); }, sleep: () => { tone(330, 0, .4); tone(247, .4, .6); },
+  check: () => { tone(700, 0, .12, 'triangle', .3); tone(700, .16, .2, 'triangle', .3); }, 
+  fight: () => [0, .3, .55, .75, 1, 1.2, 1.45].forEach((t, i) => tone(i % 2 ? 140 : 210, .25 + t, .13, 'square', .07)),
+  lost: () => { tone(330, 0, .25, 'triangle', .3); tone(247, .25, .45, 'triangle', .3); },
+  draw: () => { tone(392, 0, .25, 'triangle', .25); tone(392, .28, .4, 'triangle', .25); },
   win: () => TUNES[Math.floor(Math.random() * TUNES.length)].forEach((f, i) => f && tone(f, i * .12, .3, 'triangle', .25)),
 };
 function play(what) {
@@ -63,11 +67,18 @@ function play(what) {
   } catch (e) {}
 }
 
+// Cuts off a sound that is still playing. The next sound opens a new audio channel
+function hush() {
+  if (audio) audio.close().catch(() => {});
+  audio = null;
+}
+
 /* ---------- Game state ---------- */
 let menu = null, draft;                      // The open menu screen: 'pieces', 'foe', 'levels' or 'animals'. null when the menu is closed
                                              // draft is the match being chosen. The running game changes only when a level starts
 let seed, plies, undosUsed, selected, bulb, busy, view, pending = null;
 // plies[i] = { side, move, text, pos }, where pos is the position after the move
+let fighting = false;                        // The fight at the end is running, before the result is shown
 let first;                                   // The starting position
 let prize;                                   // The animal won in this game. One per game, also when the win is undone and repeated
 const posAt = i => i < 0 ? first : plies[i].pos;
@@ -84,7 +95,7 @@ function later(fn, ms) {
 function runPending() {
   while (pending) { const step = pending; clearTimeout(step.timer); pending = null; step.fn(); }
 }
-const stopTimers = () => { if (pending) clearTimeout(pending.timer); pending = null; busy = false; };
+const stopTimers = () => { if (pending) clearTimeout(pending.timer); pending = null; busy = false; if (fighting) hush(); fighting = false; };
 
 function newGame(match, level, layout) {
   stopTimers(); stopConfetti();
@@ -116,16 +127,31 @@ function childMove(m) {
     later(result() ? finish : () => { busy = false; render(); }, r.takes ? 700 : 340);
   }, check ? 1300 : 650);
 }
+// The end: the prize is saved at once, then the two sides fight, and then the result is shown
 function finish() {
-  busy = false;
-  if (result() === 'draw') play('sleep');
   if (result() === 'win') {
     const id = starId(save.match, save.level);
     if (save.level < stepCount(save.match) && !save.done.includes(id)) save.done.push(id);
     if (!prize) save.animals.push(prize = pickAnimal(save.animals));
-    store(); play('win'); throwConfetti();
+    store();
   }
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return showResult();
+  busy = fighting = true;
+  play('fight'); render();
+  later(showResult, FIGHT_MS);
+}
+function showResult() {
+  busy = fighting = false;
+  play({ win: 'win', loss: 'lost', draw: 'draw' }[result()]);
+  if (result() === 'win') throwConfetti();
   render();
+}
+// The piece that plays each side in the fight: the one that made the last move, against the one it captured or the king.
+// In a draw nobody was captured in the end, so it is a piece that is still on the board
+function fighterOf(side) {
+  const pos = live(), before = posAt(plies.length - 2), last = plies.at(-1).move;
+  const taken = result() === 'draw' ? null : before.find(p => !pos.some(x => x.id === p.id));
+  return [pos.find(p => p.id === last.id), pos.find(p => p.type === 'K'), taken, ...pos.filter(p => p.type !== 'C'), ...first].find(p => p && p.side === side);
 }
 const starId = (match, level) => Engine.matchId(match) + ':' + (level + 1);
 const again = () => newGame(save.match, save.level, save.layout);
@@ -164,6 +190,7 @@ function buildPieces() {
     board.append(el); sprites[p.id] = el;
   }
 }
+let endArt = '';                             // The picture shown at the end
 function render() {
   endDrag();
   const idx = view === null ? plies.length - 1 : view;
@@ -273,12 +300,13 @@ function render() {
   $('btnBulb').disabled = !playing || bulb;
 
   // End of level
-  const done = over && !busy && view === null;
+  const done = over && (fighting || !busy) && view === null;
   $('end').hidden = !done;
   if (done) {
-    $('end').className = over;
-    const eater = pos.find(p => p.id === last.id), stuckOne = pos.find(p => p.side !== eater.side && p.type !== 'C');
-    $('endPic').innerHTML = over === 'win' ? svg(STAR + (prize ? animalText(prize, 13) : '')) : over === 'draw' ? sleepArt(stuckOne.type, stuckOne.side === 'b') : foeArt(eater.type);
+    $('end').className = fighting ? 'fight' : over;
+    const white = fighterOf('w'), black = fighterOf('b');
+    const art = fighting ? fightArt(white, black) : resultArt(over, white, black, prize);
+    if (art !== endArt) $('endPic').innerHTML = endArt = art;        // Drawing it again would restart the animation
     const btns = over === 'win'
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
@@ -387,13 +415,16 @@ function leave() {
   holdEnd(); runPending();
   save.game = plies.length ? { first, seed, plies, undosUsed, prize } : null;
   store();
-  if (audio) { audio.close().catch(() => {}); audio = null; }     // A new audio channel is opened on return
+  hush();
 }
 function comeBack() { runPending(); render(); }
 document.addEventListener('visibilitychange', () => document.hidden ? leave() : comeBack());
 addEventListener('pagehide', leave);
 addEventListener('pageshow', comeBack);
 addEventListener('focus', () => { if (pending && Date.now() > pending.due + 400) comeBack(); });
+
+// A tap skips the fight
+$('end').addEventListener('click', () => { if (fighting) { hush(); runPending(); } });
 
 $('btnMenu').innerHTML = ICON.menu;
 $('btnMenu').onclick = () => { menu = 'levels'; draft = copy(save.match); play('pick'); render(); };

@@ -173,12 +173,50 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;
   background:#19352ec4;border-radius:8px;animation:fade .25s;
 }
-#endPic{width:42%;height:42%} #end.win #endPic{width:56%;height:56%} #endPic svg{width:100%;height:100%}
-#end.win #endPic{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+#endPic{width:92%;aspect-ratio:120/84} #endPic svg{width:100%;height:100%;overflow:visible}
+#end.fight{overflow:hidden;cursor:pointer}
+#end.fight .row{visibility:hidden}
+#end:not(.fight) .row{animation:arrive .6s}              /* A tap that skips the fight does not press a button by mistake */
 #confetti{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none}
 #end .row{display:flex;gap:20px}
 #end .btn{width:clamp(60px,calc(var(--b)*.2),96px);height:clamp(60px,calc(var(--b)*.2),96px)}
 #end .btn.main{background:var(--last)}
+/* The fight. The lengths are in the units of the drawing, which is 120 wide. FIGHT_MS in fight.js is its length */
+#endPic :is(.who,.arm0,.cloud,.spark,.dizzy,.prize){transform-box:fill-box;transform-origin:50% 50%}
+#endPic .who{transform-origin:50% 100%}
+#endPic .arm0{transform-origin:0 50%}
+.fight .who.w{animation:rush 2s both;--from:-58px;--in:17px}
+.fight .who.b{animation:rush 2s both;--from:58px;--in:-17px}
+.fight .who.plant{--from:0px}                /* A cactus does not walk, so the other side comes to it */
+.cloud.busy{animation:gather 2s both}
+.cloud.gone{animation:clear .5s ease-out both}
+.spark{animation:spark .5s .4s 3 both}
+.spark.s1,.spark.s3{animation-delay:.6s} .spark.s2,.spark.s4{animation-delay:.75s;animation-iteration-count:2}
+.who.glad{animation:hop .5s .3s 5 ease-out}
+.who.sad{transform:rotate(-7deg) scale(.95,.78);animation:droop .5s .2s ease-in backwards}
+.who.sad.b{transform:rotate(7deg) scale(.95,.78)}
+.who.tired{animation:pant .8s 4 ease-in-out}
+.who.tired .arm0{animation:handshake .3s .5s 6 alternate ease-in-out}
+.dizzy{animation:dizzy 1.2s 4 linear}
+.prize{animation:pop .5s .3s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes rush{
+  0%{transform:translateX(var(--from))} 17%,100%{transform:translateX(var(--in))}
+  30%{transform:translate(calc(var(--in)*-.3),-9px) rotate(-14deg)} 42%{transform:translate(var(--in),3px) rotate(12deg)}
+  55%{transform:translate(calc(var(--in)*-.2),-3px) rotate(16deg)} 68%{transform:translate(var(--in),-10px) rotate(-12deg)}
+  82%{transform:translate(calc(var(--in)*-.1),1px) rotate(10deg)}
+}
+@keyframes gather{
+  0%,14%{transform:scale(0)} 22%{transform:scale(1.15)} 34%{transform:scale(.95) rotate(14deg)} 46%{transform:scale(1.12) rotate(-10deg)}
+  58%{transform:scale(.97) rotate(12deg)} 70%{transform:scale(1.14) rotate(-12deg)} 84%{transform:scale(1) rotate(8deg)} 100%{transform:scale(1.25)}
+}
+@keyframes clear{from{transform:scale(1.25)} to{transform:scale(1.7);opacity:0}}
+@keyframes spark{from{transform:scale(0)} 50%{transform:scale(1.2) rotate(30deg)} to{transform:scale(0) rotate(60deg)}}
+@keyframes hop{50%{transform:translateY(-8px)}}
+@keyframes droop{from{transform:none}}
+@keyframes pant{50%{transform:scale(1.02,.95)}}
+@keyframes handshake{from{transform:rotate(-5deg)} to{transform:rotate(5deg)}}
+@keyframes dizzy{to{transform:rotate(360deg)}}
+@keyframes arrive{0%,60%{visibility:hidden;opacity:0} 61%{visibility:visible;opacity:0}}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{transform:scale(.2) rotate(-40deg)}}
 
@@ -209,4 +247,4 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .acts button{flex:1;min-height:48px;border-radius:10px;font-weight:700;font-size:17px}
 #sClose{background:var(--felt);color:var(--cream)} #sReset{background:#ead9bd} #sReset.sure{background:var(--danger);color:#fff}
 
-@media (prefers-reduced-motion:reduce){ .shake,#end,#end.win #endPic,.sq.alarm::before,.pc.check::after{animation:none} }
+@media (prefers-reduced-motion:reduce){ .shake,#end,#end *,#end:not(.fight) .row,.sq.alarm::before,.pc.check::after{animation:none} .cloud.gone{display:none} }
