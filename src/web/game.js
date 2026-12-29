@@ -23,7 +23,7 @@ try {
       Object.assign(save, { match: copy(s.match), level: s.level, layout: s.layout || '', game: s.game || null });
       if (Array.isArray(s.done)) save.done = s.done;
     } else if (s.version === 5 && Array.isArray(s.done)) {
-      save.done = s.done.filter(id => !/-Kx?:/.test(id));     // The levels against discs changed, and the other stars still fit
+      save.done = s.done.filter(id => !/-(Kx?|P):/.test(id));     // The levels against discs and pawns changed, and the other stars still fit
     }
     if (Array.isArray(s.animals)) save.animals = s.animals.filter(a => ANIMALS.includes(a));
     Object.assign(save.settings, s.settings);

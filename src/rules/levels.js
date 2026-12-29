@@ -31,6 +31,7 @@ export const FOES = [
          'flee'   runs to a square that is not attacked, if there is one
   slip:  only for flee. The chance (0 to 1) that on a given turn it is careless and moves at random
   miss:  the chance that on a given turn the foe overlooks a capture
+  rank:  only for pawns. The rank they all start on. 7 is the farthest from becoming a queen
 */
 export const STEPS = {
   disc: [
@@ -65,13 +66,13 @@ export const STEPS = {
     ...[2, 2, 3, 3, 3, 4, 4, 4].map(count => ({ count, move: 'still' })),
   ],
   pawn: [
-    { count: 2, move: 'still', miss: 0.5 },
-    { count: 3, move: 'still' },
-    { count: 4, move: 'still' },
-    { count: 1, move: 'random', miss: 0.5 },
-    { count: 1, move: 'random' },
+    { count: 1, move: 'random', miss: 0.9, rank: 7 },
+    { count: 1, move: 'random', miss: 0.5, rank: 7 },
+    { count: 1, move: 'random', rank: 7 },
+    { count: 2, move: 'random', miss: 0.5, rank: 7 },
     { count: 2, move: 'random', miss: 0.5 },
     { count: 2, move: 'random' },
+    { count: 3, move: 'random', miss: 0.5 },
     { count: 3, move: 'random' },
     { count: 3, move: 'flee', slip: 0.5 },
     { count: 4, move: 'flee', slip: 0.5 },

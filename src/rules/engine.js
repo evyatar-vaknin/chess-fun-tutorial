@@ -125,14 +125,14 @@ export const Engine = (() => {
   // After the last step the level is random: the seed also picks its difficulty
   function level(match, n, seed = '') {
     const rnd = rngFrom(`${matchId(match)}:${n}:${seed}`), steps = stepsOf(match), foe = FOES.find(f => f.id === match.foe);
-    const { count, ...behavior } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
+    const { count, rank: row, ...behavior } = steps[n] || pick(steps.slice(RANDOM_FROM), rnd);
     const pieces = whites(match), force = pieces.reduce((sum, p) => sum + FORCE.value[p[0]], 0);
     const total = Math.max(1, Math.round(count * FORCE.factors.find(f => force <= f.upTo).by));
     // Bishops of one colour cannot reach a foe that always stays on the other colour
     const shades = new Set(pieces.map(p => p[0] === 'B' ? shade(parse(p.slice(1))) : 'any'));
     const only = shades.size === 1 && (foe.as === 'B' || behavior.move === 'still') ? [...shades][0] : 'any';
     const room = Array.from({ length: 40 }, (_, k) => k + 24)         // Ranks 4 to 8, pawns only on ranks 5 to 7
-      .filter(s => (foe.as !== 'P' || (rank(s) >= 4 && rank(s) <= 6)) && (only === 'any' || shade(s) === only));
+      .filter(s => (foe.as !== 'P' || (row ? rank(s) === row - 1 : rank(s) >= 4 && rank(s) <= 6)) && (only === 'any' || shade(s) === only));
     let best, bestScore = Infinity;
     for (let i = 0; i < 200 && bestScore > 0; i++) {
       let free = [...room];

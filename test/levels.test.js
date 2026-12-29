@@ -1,21 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOMES, FOES, STEPS, RANDOM_FROM } from '../src/rules/levels.js';
+import { HOMES, FOES, STEPS } from '../src/rules/levels.js';
 import { Engine } from '../src/rules/engine.js';
 import { play, allSets } from './player.js';
 
 const matches = foe => allSets().map(pieces => ({ pieces, foe: foe.id }));
 
-test('step data is valid: ten steps for every foe, a cactus always stays still, and besides it only pawns can', () => {
+test('step data is valid: ten steps for every foe, only a cactus stays still', () => {
   for (const foe of FOES) {
     const steps = STEPS[foe.steps];
     assert.equal(steps.length, 10, foe.id);
     for (const s of steps) {
       assert.ok(['still', 'random', 'flee'].includes(s.move), foe.id);
-      if (foe.still) assert.equal(s.move, 'still', foe.id);
-      else if (s.move === 'still') assert.equal(foe.as, 'P', foe.id);
+      assert.equal(s.move === 'still', !!foe.still, foe.id);
     }
-    if (!foe.still) assert.ok(steps.slice(RANDOM_FROM).every(s => s.move !== 'still'), foe.id);
   }
 });
 
