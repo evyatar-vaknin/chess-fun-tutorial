@@ -1,6 +1,7 @@
 // The screen: drawing, input, sounds and saving. The rules themselves live in rules/
 import { HOMES, FOES } from '../rules/levels.js';
 import { Engine } from '../rules/engine.js';
+import { Guide } from '../rules/guide.js';
 import { STAR, pieceArt, groupArt, foeArt, animalArt, ICON } from './art.js';
 import { FIGHT_MS, fightArt, resultArt } from './fight.js';
 import { ANIMALS, pickAnimal, throwConfetti, stopConfetti } from './prizes.js';
@@ -81,6 +82,9 @@ let seed, plies, undosUsed, selected, bulb, busy, view, pending = null;
 let fighting = false;                        // The fight at the end is running, before the result is shown
 let first;                                   // The starting position
 let prize;                                   // The animal won in this game. One per game, also when the win is undone and repeated
+// The demo: the computer plays both sides and the child only watches. null when it is off, and otherwise { level, layout, mine },
+// where mine is the child's own game, which comes back at the end. Nothing in the demo is saved
+let demo = null;
 const posAt = i => i < 0 ? first : plies[i].pos;
 const live = () => posAt(plies.length - 1);
 const resultAt = i => Engine.outcome(posAt(i), i >= 0 && plies[i].side === 'w' ? 'b' : 'w');      // 'win', 'loss', 'draw' or null
@@ -93,19 +97,26 @@ function later(fn, ms) {
   pending = step;
 }
 function runPending() {
-  while (pending) { const step = pending; clearTimeout(step.timer); pending = null; step.fn(); }
+  do {
+    const step = pending;
+    if (!step) return;
+    clearTimeout(step.timer); pending = null; step.fn();
+  } while (!demo);                           // The demo never runs out of steps, so there only the next one is taken
 }
 const stopTimers = () => { if (pending) clearTimeout(pending.timer); pending = null; busy = false; if (fighting) hush(); fighting = false; };
 
 function newGame(match, level, layout) {
   stopTimers(); stopConfetti();
-  menu = null; prize = null;
+  menu = null;
   const random = level >= stepCount(match);
   save.layout = random ? layout || Math.random().toString(36).slice(2) : '';
   save.match = copy(match); save.level = level; save.game = null; store();
+  setUp(level, save.layout);
+}
+function setUp(level, layout) {
   seed = Math.random().toString(36).slice(2);
-  first = Engine.start(Engine.level(match, level, save.layout));
-  plies = []; undosUsed = 0; selected = null; bulb = false; view = null;
+  first = Engine.start(Engine.level(save.match, level, layout));
+  plies = []; undosUsed = 0; selected = null; bulb = false; view = null; prize = null;
   buildPieces(); render();
 }
 
@@ -119,17 +130,21 @@ function childMove(m) {
   if (result()) return later(finish, king || result() === 'draw' ? 2200 : 600);        // Time to see why there is no move
   const rnd = Engine.rngFrom(seed + plies.filter(p => p.side === 'w').map(p => p.text).join());
   const r = Engine.reply(mid, rnd);
-  if (!r) return later(() => { busy = false; render(); }, 340);
+  if (!r) return later(nextTurn, 340);
   later(() => {
     plies.push({ side: 'b', move: r, text: Engine.notation(mid, r), pos: Engine.apply(mid, r) });
     play(r.takes ? 'eaten' : 'foe');
     render();
-    later(result() ? finish : () => { busy = false; render(); }, r.takes ? 700 : 340);
+    later(result() ? finish : nextTurn, r.takes ? 700 : 340);
   }, check ? 1300 : 650);
+}
+function nextTurn() {
+  busy = false; render();
+  if (demo) later(demoPick, 500);
 }
 // The end: the prize is saved at once, then the two sides fight, and then the result is shown
 function finish() {
-  if (result() === 'win') {
+  if (result() === 'win' && !demo) {
     const id = starId(save.match, save.level);
     if (save.level < stepCount(save.match) && !save.done.includes(id)) save.done.push(id);
     if (!prize) save.animals.push(prize = pickAnimal(save.animals));
@@ -143,8 +158,58 @@ function finish() {
 function showResult() {
   busy = fighting = false;
   play({ win: 'win', loss: 'lost', draw: 'draw' }[result()]);
-  if (result() === 'win') throwConfetti();
+  if (result() === 'win' && !demo) throwConfetti();
   render();
+  if (demo) later(demoNext, 3500);
+}
+
+/* ---------- The demo ---------- */
+const DEMO_TURNS = 30;                       // Some games have no end, such as a lone knight against the king. The demo goes on to the next level
+const myGame = () => ({ first, seed, plies, undosUsed, prize });
+function startDemo() {
+  holdEnd(); runPending(); stopTimers(); stopConfetti(); hush();      // The child's turn is finished at once, and waits for the end of the demo
+  save.game = plies.length ? myGame() : null; store();
+  $('log').classList.remove('open'); sizeLog();
+  demo = { level: save.level, layout: save.layout, mine: myGame() };
+  stayAwake();
+  demoLevel();
+}
+function stopDemo() {
+  if (!demo) return;
+  stopTimers(); hush();
+  ({ first, seed, plies, undosUsed, prize } = demo.mine);
+  demo = null; selected = null;
+  stayAwake();
+  buildPieces(); render();
+}
+function demoLevel() {
+  setUp(demo.level, demo.layout);
+  later(demoPick, 1500);
+}
+// Every level in order, and after the last one from the start again
+function demoNext() {
+  busy = false;
+  demo.level = demo.level + 1 < stepCount(save.match) ? demo.level + 1 : 0;
+  demoLevel();
+}
+// The same two steps as the child's: first the piece is picked, with its marks on the board, and then it moves
+function demoPick() {
+  const m = plies.length < 2 * DEMO_TURNS && Guide.move(live(), Engine.rngFrom(seed + plies.map(p => p.text).join()));
+  if (!m) return demoNext();
+  selected = m.id;
+  play('pick'); render();
+  later(() => childMove(m), 900);
+}
+// Nobody touches the screen during the demo, so the device is asked not to turn it off
+let awake = null;
+async function stayAwake() {
+  try {
+    if (awake) awake.release();
+    awake = null;
+    if (!demo) return;
+    const lock = await navigator.wakeLock.request('screen');
+    if (demo && !awake) awake = lock; else lock.release();
+  } catch (e) { /* Not supported: the screen turns off as usual */ }
 }
 // The piece that plays each side in the fight: the one that made the last move, against the one it captured or the king.
 // In a draw nobody was captured in the end, so it is a piece that is still on the board
@@ -166,7 +231,7 @@ function undo() {
   undosUsed++; selected = null; bulb = false; view = null;
   play('pick'); render();
 }
-const setView = i => { if (busy) return; view = i >= plies.length - 1 ? null : i; selected = null; render(); };
+const setView = i => { if (busy || demo) return; view = i >= plies.length - 1 ? null : i; selected = null; render(); };
 
 /* ---------- Drawing ---------- */
 const board = $('board'), squares = [], sprites = {};
@@ -232,6 +297,10 @@ function render() {
     place(el, m.to); board.append(el);
   }
   $('frame').classList.toggle('review', view !== null);
+  // In the demo only the stop button and the sound button are left
+  document.body.classList.toggle('demo', !!demo);
+  $('btnDemo').innerHTML = demo ? ICON.stop : ICON.watch;
+  $('btnDemo').setAttribute('aria-label', demo ? 'Stop the demo' : 'Watch the computer play');
 
   // Buttons
   const button = (cls, html, label, fn) => {
@@ -307,7 +376,7 @@ function render() {
     const white = fighterOf('w'), black = fighterOf('b');
     const art = fighting ? fightArt(white, black) : resultArt(over, white, black, prize);
     if (art !== endArt) $('endPic').innerHTML = endArt = art;        // Drawing it again would restart the animation
-    const btns = over === 'win'
+    const btns = demo ? [] : over === 'win'
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
     const label = { again: 'Again', next: 'Next level', undo: 'Undo move' };
@@ -334,8 +403,8 @@ function renderLog(idx) {
   });
   const at = box.querySelector('.at');
   if (at) box.scrollTop = Math.max(0, at.offsetTop - box.offsetTop - box.clientHeight / 2);
-  $('navFirst').disabled = $('navPrev').disabled = busy || idx < 0;
-  $('navNext').disabled = $('navLast').disabled = busy || view === null;
+  $('navFirst').disabled = $('navPrev').disabled = busy || demo || idx < 0;
+  $('navNext').disabled = $('navLast').disabled = busy || demo || view === null;
 }
 
 /* ---------- Input ---------- */
@@ -358,6 +427,11 @@ function squareAt(e) {
   const f = Math.floor((e.clientX - r.left) / r.width * 8), k = 7 - Math.floor((e.clientY - r.top) / r.height * 8);
   return f < 0 || f > 7 || k < 0 || k > 7 ? -1 : k * 8 + f;
 }
+// The pieces cannot be moved in the demo. A touch shows where to stop it
+function pointAtStop() {
+  const el = $('btnDemo');
+  el.classList.remove('point'); void el.offsetWidth; el.classList.add('point');
+}
 function tryMove(sq) {
   const pos = live(), m = Engine.movesOf(pos, pos.find(p => p.id === selected)).find(x => x.to === sq);
   m ? childMove(m) : nope();
@@ -367,6 +441,7 @@ board.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (drag && !e.isPrimary) return;                         // Another finger or a palm, while a piece is held
   if (pending && Date.now() > pending.due + 400) runPending();      // The timer should have fired by now
+  if (demo) return pointAtStop();
   if (view !== null) return setView(plies.length - 1);     // Touching the board leaves the replay and returns to the game
   if (busy || result()) return;
   const sq = squareAt(e), here = Engine.at(live(), sq);
@@ -412,8 +487,8 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 /* ---------- Leaving the window and coming back ---------- */
 // On leaving: finish the turn at once and save the game, because Android may freeze or close the page
 function leave() {
-  holdEnd(); runPending();
-  save.game = plies.length ? { first, seed, plies, undosUsed, prize } : null;
+  stopDemo(); holdEnd(); runPending();
+  save.game = plies.length ? myGame() : null;
   store();
   hush();
 }
@@ -428,6 +503,7 @@ $('end').addEventListener('click', () => { if (fighting) { hush(); runPending();
 
 $('btnMenu').innerHTML = ICON.menu;
 $('btnMenu').onclick = () => { menu = 'levels'; draft = copy(save.match); play('pick'); render(); };
+$('btnDemo').onclick = () => demo ? stopDemo() : startDemo();
 $('btnAnimals').onclick = () => { menu = 'animals'; draft = copy(save.match); play('pick'); render(); };
 $('menuClose').innerHTML = ICON.close; $('menuClose').onclick = () => { menu = null; render(); };
 $('btnSound').onclick = () => { save.settings.sound = !save.settings.sound; store(); play('pick'); render(); };

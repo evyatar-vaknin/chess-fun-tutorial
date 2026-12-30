@@ -45,6 +45,7 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 }
 /* An almost square window has no free corner, so the board gives up a little height for the version number */
 @media (orientation:landscape) and (max-aspect-ratio:8/5) and (max-width:999px){
+  :root{--btn:min(64px, calc((var(--vh) - 36px - 4*var(--gap)) / 5))}
   #app{--b:min(var(--vh) - 36px - var(--rim) - var(--edge), 100vw - 2*var(--btn) - 46px - var(--rim) - var(--edge))}
 }
 @media (orientation:landscape) and (min-width:1000px) and (min-height:520px){
@@ -56,6 +57,8 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   #app{--b:min(var(--vh) - 36px - var(--rim) - var(--edge), 100vw - 2*var(--btn) - 300px - var(--rim) - var(--edge))}
 }
 
+/* Five buttons in a row, also on a screen 320 wide */
+@media (orientation:portrait){ #top{gap:min(var(--gap), calc((100vw - 12px - 5*var(--btn)) / 4))} }
 @media (orientation:portrait){ #app:has(#log.open){justify-content:flex-start} }
 
 /* The bottom left corner of the window, outside the board. Not too close to the edge, because tablet screens have round corners */
@@ -71,7 +74,15 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 }
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0004}
 .btn:disabled{opacity:.35;cursor:default}
-.btn svg{width:58%;height:58%}
+.btn svg{width:58%;height:58%;pointer-events:none}   /* A picture that is drawn again during a press must not lose the press */
+
+/* The demo: only the stop button and the sound button are left, and the others keep their place so that nothing jumps */
+.demo #btnDemo{background:var(--danger);color:#fff}
+.demo :is(#btnMenu,#btnAnimals,#btnGear,#tools){visibility:hidden}
+.demo #frame{box-shadow:0 0 0 5px var(--last),0 6px 18px #0006}
+.demo .prize{display:none}                   /* Watching wins no star and no animal */
+#btnDemo.point{animation:point .5s}
+@keyframes point{40%{scale:1.3}}
 
 /* ---------- Menu ---------- */
 #menu{

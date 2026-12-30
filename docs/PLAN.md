@@ -47,6 +47,15 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board.
 - The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus.
 
+## Demo
+
+- The television button starts a demo: the computer plays both sides, and the child only watches. The pieces cannot be moved. Only a red stop button and the sound button are left on the screen, and the board has a yellow frame. Touching the board makes the stop button jump.
+- The demo plays the current match, starts at the level that is open, goes on level by level, and after the last one starts again from level 1.
+- Watching gives no star and no animal, and changes nothing in the saved progress. The child's own game waits, and comes back exactly as it was when the demo stops. Leaving the window also stops it.
+- White thinks with black's code, on a board that is turned around. It is not perfect and sometimes loses. Against a king it has its own plan, in `src/rules/guide.js`, and against cacti it goes to the nearest one.
+- A game with no end after 30 moves, such as a lone knight against the king, is left, and the demo goes on to the next level.
+- The device is asked to keep the screen on during the demo.
+
 ## Screen
 
 - Two ways to move, always both on: touch a piece and then a square, or drag the piece to the square. A piece dropped on a square it cannot reach goes back.
