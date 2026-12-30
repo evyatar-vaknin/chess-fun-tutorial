@@ -37,15 +37,16 @@ The menu opens on the levels of the current match, and the two pictures on top l
 
 ## Levels
 
-- Every match has ten levels, all open from the start. The star only marks a win.
-- The computer plays with the same strength at every level. Only the start makes a level harder: how many foes there are, and where they stand. A foe can be free to capture on the first move, the foes can stand apart, or they can protect each other. Against a cactus only the number rises. Against the king the number never rises, and the king starts farther from the edge.
+- Every match has twenty levels, all open from the start. The star only marks a win.
+- The computer plays with the same strength at every level. Only the start makes a level harder: how many foes there are, and where they stand. A foe can be free to capture on the first move, the foes can stand apart, or they can protect each other. Against a cactus only the number rises. Against the king the number never rises, and the king starts farther from the edge. From level 11 on it starts near the centre, on a different square each time while there are free ones, so these levels add variety more than difficulty.
 - Black has goals: keep its pieces, capture the child's, bring a pawn to the last rank, and stop the child's pawns. It looks a few moves ahead and picks the move that serves them best. A piece that cannot be saved is left, and the turn goes to something useful. The king only runs, to where it has the most room.
 - Black hunts: between equally good moves it prefers one that attacks a piece nothing protects, leaves the child fewer safe squares, or sets a trap, where a protected piece is offered and the child can capture it only at a loss. The square is marked in red like any risky square. The child can set traps too, because a foe that can capture always captures, by the real rules. When it has several captures it takes the best one, also on a careless turn.
 - At every level, black is sometimes careless and moves at random: on 4 turns in 10 when the child attacks one of its pieces, and on 2 in 10 otherwise. A king is careless on 4 in 10. It still captures, and still protects a piece about to be captured for free. Without this a lone piece that runs away is never caught: in simulation a lone rook then never won against one bishop.
 - More or stronger pieces for the child bring more foes, except against the king.
-- After level 10 come random levels without end, at the difficulty of levels 5 to 10. The dice button opens one at any time.
-- The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board.
-- The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus.
+- From level 11 on a set without a rook or a queen gets fewer knights, bishops, rooks or queens against it, because in simulation it could almost never win against more. Against queens the number stays almost as at level 10, for the same reason, and the new levels are mostly different starts.
+- After level 20 come random levels without end, at the difficulty of levels 5 to 20. The dice button opens one at any time.
+- The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board. A start does not repeat an earlier level of the match, unless there is no other safe one.
+- The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus, or a start where a foe can capture whatever the child moves first.
 
 ## Demo
 
@@ -103,7 +104,7 @@ Everything in the repository is in English: code, comments, tests, documents, co
 - Whether a child understands the pictures for check and checkmate, and the handshake for a draw.
 
 - Pawns with a child. In simulation a lone pawn is a fair game only against pawns and a cactus. After level 1 it almost never beats a bishop, a rook or a queen, it often ends without a win against a knight, and it cannot checkmate the king. Two pawns are still weak against those pieces, and four can win every match.
-- A few random levels of pawns against pawns may have no win, because the pawns end up blocking each other. The first ten levels were all won in simulation.
+- A few random levels of pawns against pawns may have no win, because the pawns end up blocking each other. The twenty fixed levels were all won in simulation.
 
 ## Later, not built
 
