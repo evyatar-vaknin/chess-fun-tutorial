@@ -11,7 +11,8 @@
 <div id="app">
   <div class="bar" id="top">
     <button class="btn" id="btnMenu" aria-label="Choose pieces, foe and level"></button>
-    <button class="btn" id="btnDemo"></button>
+    <button class="btn" id="btnStop" aria-label="Stop the demo" hidden></button>
+    <button class="btn player" id="btnBlack"></button>
     <button class="btn" id="btnAnimals" aria-label="My animals"></button>
     <button class="btn" id="btnSound"></button>
     <button class="btn" id="btnGear" aria-label="Settings, hold for three seconds"></button>
@@ -21,6 +22,7 @@
     <div id="end" hidden><div id="endPic"></div><div class="row" id="endBtns"></div></div>
   </div>
   <div class="bar" id="tools">
+    <button class="btn player" id="btnWhite"></button>
     <button class="btn" id="btnUndo" aria-label="Undo move"></button>
     <button class="btn" id="btnAgain" aria-label="Restart level"></button>
     <button class="btn" id="btnBulb" aria-label="Show moves for one turn"></button>
@@ -35,7 +37,7 @@
     </div>
   </div>
 </div>
-<div id="version">1.4</div>
+<div id="version">1.5</div>
 
 <div id="menu" role="dialog" hidden>
   <div id="screen"></div>

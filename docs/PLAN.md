@@ -8,11 +8,11 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 
 ## Game rules
 
-- A regular 8×8 board. The child plays the white pieces against the computer, in turns.
+- A regular 8×8 board. White and black play in turns, and white starts. Each side is played by a person or by the computer. At first the child plays white against the computer.
 - The goal of every level: capture all the foes. Against a king the goal is checkmate.
 - A chess piece, white or black, moves and captures only by the real rules.
 - A cactus in a pot is a foe that stays still, because a plant cannot walk. It never captures.
-- A black piece always captures. There are black pawns, knights, bishops, rooks, queens and a king.
+- A black piece can always capture. The computer's black captures whenever it can, and a person who plays black may choose not to. There are black pawns, knights, bishops, rooks, queens and a king.
 - A pawn, white or black, that reaches the last rank becomes a queen. There is no en passant, because a capture on an empty square would confuse a young child.
 - There is only ever one king on the board, a black one, and it is never captured. It moves one step in any direction, never onto an attacked square, and must answer a check. It captures a piece next to it only when no other piece protects it.
 - Draw: when the side to move has no legal move, such as a last pawn blocked by the child's piece, or a king that is not attacked and has nowhere to go. It is not a win and not a loss: the two sides shake hands, there is no star, and undo is offered. A board with only cacti is not a draw, because a cactus never moves.
@@ -48,9 +48,22 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board. A start does not repeat an earlier level of the match, unless there is no other safe one.
 - The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus, or a start where a foe can capture whatever the child moves first.
 
+## Players
+
+- Two round buttons show who plays each side, a person or a computer. The black one is above the board and the white one below it, or at the top left and the bottom right in landscape. A tap changes the player, also in the middle of a game, and the game on the board goes on.
+- Person and computer is the regular game, in either colour. Two people play on one device. Two computers are the demo.
+- Whose turn it is: the player's button hops once, and stays larger with a yellow ring. Between two people the pieces of that side hop once too.
+- Only a person who plays white against the computer from the first move to the last wins a star and an animal. In the other games a person who wins still gets confetti and a tune.
+- Undo goes back to the last turn of a person. Between two people that is one move.
+- The risky squares are marked for the side to move.
+- The board does not turn around for black.
+- The players are saved on the device. Reset brings back a person against the computer.
+- The matches are made for white to win, so between two people they are usually not balanced.
+
 ## Demo
 
-- The television button starts a demo: the computer plays both sides, and the child only watches. The pieces cannot be moved. Only a red stop button and the sound button are left on the screen, and the board has a yellow frame. Touching the board makes the stop button jump.
+- Two computers are a demo: the computer plays both sides, and the child only watches. The pieces cannot be moved. Only a red stop button, the two players and the sound button are left on the screen, and the board has a yellow frame. Touching the board makes the stop button jump.
+- The stop button brings back the players from before the demo. A tap on a player ends the demo too, and gives that side to a person and the other one to the computer.
 - The demo plays the current match, starts at the level that is open, goes on level by level, and after the last one starts again from level 1.
 - Watching gives no star and no animal, and changes nothing in the saved progress. The child's own game waits, and comes back exactly as it was when the demo stops. Leaving the window also stops it.
 - White thinks with black's code, on a board that is turned around. It is not perfect and sometimes loses. Against a king it has its own plan, in `src/rules/guide.js`, and against cacti it goes to the nearest one.

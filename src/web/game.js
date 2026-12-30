@@ -12,10 +12,12 @@ const $ = id => document.getElementById(id);
 const KEY = 'chess-kid-v1';
 const DEFAULTS = { showMoves: true, showRisk: true, sound: true, undo: 'inf' };
 const copy = m => ({ pieces: { ...m.pieces }, foe: m.foe });
+const PLAYERS = { w: 'person', b: 'computer' };
 const START = { pieces: { R: 1 }, foe: 'P' };
 // version changes when the saved stars no longer fit the levels. level counts from 0, and the one after the last step is
-// random. layout is the seed that rebuilds a random level. animals are the prizes, one for each win, in the order they were won
-const save = { version: 7, match: copy(START), level: 0, layout: '', done: [], animals: [], settings: { ...DEFAULTS }, game: null };
+// random. layout is the seed that rebuilds a random level. animals are the prizes, one for each win, in the order they were won.
+// players are who plays each side. Two computers are the demo, which is never saved
+const save = { version: 7, match: copy(START), level: 0, layout: '', done: [], animals: [], players: { ...PLAYERS }, settings: { ...DEFAULTS }, game: null };
 const stepCount = match => Engine.stepsOf(match).length;
 const isMatch = m => !!m && FOES.some(f => f.id === m.foe) && !!m.pieces && Object.keys(HOMES).some(t => m.pieces[t]);
 try {
@@ -31,6 +33,9 @@ try {
     const gone = { 5: /-(Kx?|P):/, 6: /-Kx?:/, 7: /^$/ }[s.version];      // In version 6 the levels against pawns changed too
     if (gone && Array.isArray(s.done)) save.done = s.done.filter(id => !gone.test(id));
     if (Array.isArray(s.animals)) save.animals = s.animals.filter(a => ANIMALS.includes(a));
+    if (s.players && [s.players.w, s.players.b].includes('person')) {
+      for (const side of ['w', 'b']) save.players[side] = s.players[side] === 'person' ? 'person' : 'computer';
+    }
     Object.assign(save.settings, s.settings);
   }
 } catch (e) { /* No storage available: play without saving */ }
@@ -114,6 +119,7 @@ function newGame(match, level, layout) {
   save.layout = random ? layout || Math.random().toString(36).slice(2) : '';
   save.match = copy(match); save.level = level; save.game = null; store();
   setUp(level, save.layout);
+  if (isComputer('w')) goOn(1000);
 }
 function setUp(level, layout) {
   seed = Math.random().toString(36).slice(2);
@@ -122,31 +128,67 @@ function setUp(level, layout) {
   buildPieces(); render();
 }
 
-function childMove(m) {
-  const before = live(), mid = Engine.apply(before, m);
-  plies.push({ side: 'w', move: m, text: Engine.notation(before, m), pos: mid });
+// Who moves after move i: white starts, and black's turn is skipped when it has nothing to move
+const turnAfter = i => i >= 0 && plies[i].side === 'w' && !plies[i].skip ? 'b' : 'w';
+const turn = () => turnAfter(plies.length - 1);
+const isComputer = side => !!demo || save.players[side] === 'computer';
+const twoPeople = () => !isComputer('w') && !isComputer('b');
+// The people have to wait: a move is still running, or it is the computer's turn
+const waiting = () => busy || !result() && isComputer(turn());
+
+function makeMove(m) {
+  const side = turn(), before = live(), pos = Engine.apply(before, m);
+  // Only a person who plays white against the computer can win a star and an animal
+  const usual = !isComputer('w') && isComputer('b');
+  plies.push({ side, move: m, text: Engine.notation(before, m), pos, ...(usual ? {} : { unusual: true }) });
   selected = null; bulb = false; busy = true;
-  const check = Engine.inCheck(mid), king = mid.some(p => p.type === 'K');
-  play(check ? 'check' : m.takes ? 'take' : 'move');
+  const check = side === 'w' && Engine.inCheck(pos), rival = isComputer(side) && (side === 'b' || !demo);
+  play(check ? 'check' : m.takes ? rival ? 'eaten' : 'take' : side === 'b' ? 'foe' : 'move');
   render();
-  if (result()) return later(finish, king || result() === 'draw' ? 2200 : 600);        // Time to see why there is no move
-  const rnd = Engine.rngFrom(seed + plies.filter(p => p.side === 'w').map(p => p.text).join());
-  const r = Engine.reply(mid, rnd);
-  if (!r) return later(nextTurn, 340);
-  later(() => {
-    plies.push({ side: 'b', move: r, text: Engine.notation(mid, r), pos: Engine.apply(mid, r) });
-    play(r.takes ? 'eaten' : 'foe');
-    render();
-    later(result() ? finish : nextTurn, r.takes ? 700 : 340);
-  }, check ? 1300 : 650);
+  if (result()) {                            // Time to see why there is no move
+    const long = side === 'w' && (result() === 'draw' || pos.some(p => p.type === 'K'));
+    return later(finish, long ? 2200 : side === 'w' ? 600 : m.takes ? 700 : 340);
+  }
+  goOn(turn() === 'b' && isComputer('b') ? check ? 1300 : 650 : rival && m.takes ? 700 : 340);
 }
-function nextTurn() {
-  busy = false; render();
-  if (demo) later(demoPick, 500);
+// After ms, the side whose turn it is plays, or the board opens for the person whose turn it is
+function goOn(ms) {
+  let reply = null;
+  if (turn() === 'b') {
+    const pos = live();
+    if (isComputer('b')) reply = Engine.reply(pos, Engine.rngFrom(seed + plies.filter(p => p.side === 'w').map(p => p.text).join()));
+    if (!reply && (isComputer('b') || !pos.some(p => p.side === 'b' && Engine.movesOf(pos, p).length))) plies.at(-1).skip = true;
+  }
+  busy = true; render();
+  later(reply ? () => makeMove(reply) : () => {
+    busy = false; render();
+    if (isComputer(turn())) later(pickWhite, 500);
+  }, ms);
+}
+// The computer plays white in the same two steps as the child: first the piece is picked, with its marks on the board, and then it moves
+function pickWhite() {
+  const m = !(demo && plies.length >= 2 * DEMO_TURNS) && Guide.move(live(), Engine.rngFrom(seed + plies.map(p => p.text).join()));
+  if (!m) return demo && demoNext();
+  selected = m.id;
+  play('pick'); render();
+  later(() => makeMove(m), 900);
+}
+// A tap on a player changes a person to the computer and back. The game on the board goes on, and two computers are the demo
+function changePlayer(side) {
+  const other = side === 'w' ? 'b' : 'w';
+  if (!demo && !isComputer(side) && isComputer(other)) return startDemo();
+  save.players[side] = demo || isComputer(side) ? 'person' : 'computer';
+  if (demo) { save.players[other] = 'computer'; stopDemo(); }
+  else {
+    selected = null; bulb = false; view = null;
+    if (!result()) { stopTimers(); goOn(340); }
+    render();
+  }
+  store(); play('pick');
 }
 // The end: the prize is saved at once, then the two sides fight, and then the result is shown
 function finish() {
-  if (result() === 'win' && !demo) {
+  if (result() === 'win' && !demo && !plies.some(p => p.unusual)) {
     const id = starId(save.match, save.level);
     if (save.level < stepCount(save.match) && !save.done.includes(id)) save.done.push(id);
     if (!prize) save.animals.push(prize = pickAnimal(save.animals));
@@ -157,10 +199,11 @@ function finish() {
   play('fight'); render();
   later(showResult, FIGHT_MS);
 }
+const personWon = () => result() === 'win' && !isComputer('w') || result() === 'loss' && !isComputer('b');
 function showResult() {
   busy = fighting = false;
-  play({ win: 'win', loss: 'lost', draw: 'draw' }[result()]);
-  if (result() === 'win' && !demo) throwConfetti();
+  play(result() === 'draw' ? 'draw' : (demo ? result() === 'win' : personWon()) ? 'win' : 'lost');
+  if (personWon()) throwConfetti();
   render();
   if (demo) later(demoNext, 3500);
 }
@@ -170,6 +213,7 @@ const DEMO_TURNS = 30;                       // Some games have no end, such as 
 const myGame = () => ({ first, seed, plies, undosUsed, prize });
 function startDemo() {
   holdEnd(); runPending(); stopTimers(); stopConfetti(); hush();      // The child's turn is finished at once, and waits for the end of the demo
+  view = null;
   save.game = plies.length ? myGame() : null; store();
   $('log').classList.remove('open'); sizeLog();
   demo = { level: save.level, layout: save.layout, mine: myGame() };
@@ -183,24 +227,17 @@ function stopDemo() {
   demo = null; selected = null;
   stayAwake();
   buildPieces(); render();
+  if (!result()) goOn(340);
 }
 function demoLevel() {
   setUp(demo.level, demo.layout);
-  later(demoPick, 1500);
+  goOn(1000);
 }
 // Every level in order, and after the last one from the start again
 function demoNext() {
   busy = false;
   demo.level = demo.level + 1 < stepCount(save.match) ? demo.level + 1 : 0;
   demoLevel();
-}
-// The same two steps as the child's: first the piece is picked, with its marks on the board, and then it moves
-function demoPick() {
-  const m = plies.length < 2 * DEMO_TURNS && Guide.move(live(), Engine.rngFrom(seed + plies.map(p => p.text).join()));
-  if (!m) return demoNext();
-  selected = m.id;
-  play('pick'); render();
-  later(() => childMove(m), 900);
 }
 // Nobody touches the screen during the demo, so the device is asked not to turn it off
 let awake = null;
@@ -225,15 +262,20 @@ const again = () => newGame(save.match, save.level, save.layout);
 // The next level, and after the last step a new random level every time
 const nextLevel = () => newGame(save.match, Math.min(save.level + 1, stepCount(save.match)));
 const undoLimit = () => save.settings.undo === 'inf' ? Infinity : +save.settings.undo;
-const canUndo = () => plies.length > 0 && undosUsed < undoLimit();
+// Undo goes back to the last turn of a person: against the computer it takes back its reply too, and between two people one move
+function undoTarget() {
+  for (let i = plies.length - 2; i >= -1; i--) if (!isComputer(turnAfter(i))) return i;
+  return null;
+}
+const canUndo = () => undoTarget() !== null && undosUsed < undoLimit();
 function undo() {
   if (!canUndo()) return;
   stopTimers(); stopConfetti();
-  while (plies.pop().side !== 'w');          // The computer's reply, then the child's move
+  plies.length = undoTarget() + 1;
   undosUsed++; selected = null; bulb = false; view = null;
   play('pick'); render();
 }
-const setView = i => { if (busy || demo) return; view = i >= plies.length - 1 ? null : i; selected = null; render(); };
+const setView = i => { if (waiting() || demo) return; view = i >= plies.length - 1 ? null : i; selected = null; render(); };
 
 /* ---------- Drawing ---------- */
 const board = $('board'), squares = [], sprites = {};
@@ -253,7 +295,7 @@ function buildPieces() {
   for (const id in sprites) { sprites[id].remove(); delete sprites[id]; }
   for (const p of first) {
     const el = document.createElement('div');
-    el.className = 'pc ' + p.type;
+    el.className = `pc ${p.type} ${p.side}`;
     board.append(el); sprites[p.id] = el;
   }
 }
@@ -282,7 +324,7 @@ function render() {
     sprites[king.id].classList.toggle('check', check);
     sprites[king.id].classList.toggle('mated', check && stuck);
   }
-  const risk = playing && save.settings.showRisk ? Engine.riskySquares(pos, selected) : new Set();
+  const risk = playing && save.settings.showRisk ? Engine.riskySquares(pos, selected, turn() === 'w' ? 'b' : 'w') : new Set();
   const sel = playing && selected ? pos.find(p => p.id === selected) : null;
   squares.forEach((el, s) => {
     el.classList.toggle('last', !!last && (last.from === s || last.to === s));
@@ -301,8 +343,15 @@ function render() {
   $('frame').classList.toggle('review', view !== null);
   // In the demo only the stop button and the sound button are left
   document.body.classList.toggle('demo', !!demo);
-  $('btnDemo').innerHTML = demo ? ICON.stop : ICON.watch;
-  $('btnDemo').setAttribute('aria-label', demo ? 'Stop the demo' : 'Watch the computer play');
+  $('btnStop').hidden = !demo;
+  // The two players. The one whose turn it is hops once and has a yellow ring, and between two people its pieces hop too
+  for (const [side, id, color] of [['w', 'btnWhite', 'White'], ['b', 'btnBlack', 'Black']]) {
+    const el = $(id), now = view === null && !over && turn() === side, who = isComputer(side) ? 'computer' : 'person';
+    if (el.dataset.who !== who) { el.dataset.who = who; el.innerHTML = ICON[who]; }
+    el.classList.toggle('active', now);
+    el.setAttribute('aria-label', `${color}: ${who}${now ? ', to move' : ''}. Tap to change`);
+    board.classList.toggle('hop-' + side, now && twoPeople());
+  }
 
   // Buttons
   const button = (cls, html, label, fn) => {
@@ -368,7 +417,7 @@ function render() {
   $('btnUndo').innerHTML = ICON.undo + (lim === 3 ? `<span class="badge">${Math.max(0, lim - undosUsed)}</span>` : '');
   $('btnAgain').disabled = !plies.length;
   $('btnBulb').hidden = save.settings.showMoves;
-  $('btnBulb').disabled = !playing || bulb;
+  $('btnBulb').disabled = !playing || bulb || waiting();
 
   // End of level
   const done = over && (fighting || !busy) && view === null;
@@ -378,7 +427,7 @@ function render() {
     const white = fighterOf('w'), black = fighterOf('b');
     const art = fighting ? fightArt(white, black) : resultArt(over, white, black, prize);
     if (art !== endArt) $('endPic').innerHTML = endArt = art;        // Drawing it again would restart the animation
-    const btns = demo ? [] : over === 'win'
+    const btns = demo ? [] : personWon()
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
     const label = { again: 'Again', next: 'Next level', undo: 'Undo move' };
@@ -405,8 +454,8 @@ function renderLog(idx) {
   });
   const at = box.querySelector('.at');
   if (at) box.scrollTop = Math.max(0, at.offsetTop - box.offsetTop - box.clientHeight / 2);
-  $('navFirst').disabled = $('navPrev').disabled = busy || demo || idx < 0;
-  $('navNext').disabled = $('navLast').disabled = busy || demo || view === null;
+  $('navFirst').disabled = $('navPrev').disabled = waiting() || demo || idx < 0;
+  $('navNext').disabled = $('navLast').disabled = waiting() || demo || view === null;
 }
 
 /* ---------- Input ---------- */
@@ -431,12 +480,12 @@ function squareAt(e) {
 }
 // The pieces cannot be moved in the demo. A touch shows where to stop it
 function pointAtStop() {
-  const el = $('btnDemo');
+  const el = $('btnStop');
   el.classList.remove('point'); void el.offsetWidth; el.classList.add('point');
 }
 function tryMove(sq) {
   const pos = live(), m = Engine.movesOf(pos, pos.find(p => p.id === selected)).find(x => x.to === sq);
-  m ? childMove(m) : nope();
+  m ? makeMove(m) : nope();
 }
 board.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
@@ -445,10 +494,10 @@ board.addEventListener('pointerdown', e => {
   if (pending && Date.now() > pending.due + 400) runPending();      // The timer should have fired by now
   if (demo) return pointAtStop();
   if (view !== null) return setView(plies.length - 1);     // Touching the board leaves the replay and returns to the game
-  if (busy || result()) return;
+  if (waiting() || result()) return;
   const sq = squareAt(e), here = Engine.at(live(), sq);
   if (sq < 0) return;
-  if (here && here.side === 'w') {
+  if (here && here.side === turn()) {
     const wasSelected = selected === here.id;
     selected = here.id;
     play('pick'); render();
@@ -505,7 +554,9 @@ $('end').addEventListener('click', () => { if (fighting) { hush(); runPending();
 
 $('btnMenu').innerHTML = ICON.menu;
 $('btnMenu').onclick = () => { menu = 'levels'; draft = copy(save.match); play('pick'); render(); };
-$('btnDemo').onclick = () => demo ? stopDemo() : startDemo();
+$('btnStop').innerHTML = ICON.stop; $('btnStop').onclick = stopDemo;
+$('btnWhite').onclick = () => changePlayer('w');
+$('btnBlack').onclick = () => changePlayer('b');
 $('btnAnimals').onclick = () => { menu = 'animals'; draft = copy(save.match); play('pick'); render(); };
 $('menuClose').innerHTML = ICON.close; $('menuClose').onclick = () => { menu = null; render(); };
 $('btnSound').onclick = () => { save.settings.sound = !save.settings.sound; store(); play('pick'); render(); };
@@ -513,7 +564,7 @@ $('btnUndo').onclick = undo;
 $('btnAgain').innerHTML = ICON.again; $('btnAgain').onclick = again;
 $('btnBulb').innerHTML = ICON.bulb; $('btnBulb').onclick = () => {
   bulb = true;
-  const mine = live().filter(p => p.side === 'w');
+  const mine = live().filter(p => p.side === turn());
   if (!selected && mine.length === 1) selected = mine[0].id;
   render();
 };
@@ -560,12 +611,14 @@ bind('sMoves', 'showMoves', 'checked'); bind('sRisk', 'showRisk', 'checked'); bi
 $('sClose').onclick = () => $('settings').hidden = true;
 $('sReset').onclick = e => {
   if (!e.target.classList.contains('sure')) { e.target.className = 'sure'; e.target.textContent = 'Sure? Tap again'; return; }
-  save.done = []; save.animals = []; $('settings').hidden = true; newGame(START, 0);
+  save.done = []; save.animals = []; save.players = { ...PLAYERS }; $('settings').hidden = true; newGame(START, 0);
 };
 
 const saved = save.game;
 again();
 if (saved && JSON.stringify(saved.first) === JSON.stringify(first)) {     // Resume an interrupted game
+  stopTimers();
   ({ seed, plies, undosUsed, prize = null } = saved);
   render();
+  if (!result() && isComputer(turn())) goOn(1000);
 }
