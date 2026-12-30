@@ -95,7 +95,8 @@ test('computer reply: a cactus does not move, and a foe that can capture does', 
 });
 
 // The reply without careless turns
-const best = (pos, seed) => Engine.reply(pos, Engine.rngFrom(seed), 0);
+const best = (pos, seed) => Engine.reply(pos, Engine.rngFrom(seed), { attacked: 0, calm: 0 });
+const CARELESS = { attacked: 1, calm: 1 };
 const foes = (...list) => list.map(f => ({ as: f[0], at: f.slice(1) }));
 
 test('an attacked foe escapes to a square that is not attacked', () => {
@@ -204,7 +205,7 @@ test('a foe that can be captured for free is protected by another one, on a care
     const foe = at => ({ at, as }), pos = board([mine], [foe('d5'), foe(helper)]);
     assert.ok(Engine.threatened(pos, 'b0') && !isProtected(pos, 'b0'), as);
     for (let i = 0; i < 40; i++) {
-      assert.ok(isProtected(apply(pos, Engine.reply(pos, Engine.rngFrom('guard' + i), 1)), 'b0'), as);
+      assert.ok(isProtected(apply(pos, Engine.reply(pos, Engine.rngFrom('guard' + i), CARELESS)), 'b0'), as);
     }
   }
 });
@@ -221,4 +222,25 @@ test('a side with no legal move is a draw, and a board with only cacti is not', 
   assert.equal(Engine.outcome(board(['Rd4'], foes('Pe5')), 'b'), null);                // It can capture
   assert.equal(Engine.outcome(board(['Pe4'], foes('Pe5')), 'w'), 'draw');              // The child too
   assert.equal(Engine.outcome(board(['Re4'], foes('Ce5')), 'b'), null);
+});
+
+test('a foe that can capture takes the best capture, on a careless turn too, also after a pawn becomes a queen', () => {
+  // [the child's pieces, the foes, the piece to be captured]
+  const cases = [
+    [['Rd1', 'Nh8'], ['Qh1'], 'w0'],             // A black queen on the last rank, as after a pawn became one
+    [['Qd8', 'Nf6'], ['Rh8', 'Pg7'], 'w0'],      // A white queen on the last rank
+    [['Pd4', 'Rf4'], ['Pe5'], 'w1'],
+    [['Nd5', 'Re4'], ['Kd4'], 'w1'],
+  ];
+  for (const [pieces, list, taken] of cases) for (let i = 0; i < 20; i++) {
+    assert.equal(Engine.reply(board(pieces, foes(...list)), Engine.rngFrom('t' + i), CARELESS).takes, taken, pieces.join());
+  }
+});
+
+test('black hunts: a quiet move attacks a piece that nothing protects, from a safe square', () => {
+  for (const [mine, foe] of [['Nh2', 'Qa8'], ['Bc1', 'Rh8'], ['Ra1', 'Qe8']]) for (let i = 0; i < 10; i++) {
+    const pos = board([mine], foes(foe)), next = apply(pos, best(pos, 'hunt' + i));
+    assert.ok(Engine.riskySquares(next, null).has(by(next, 'w0').sq), `${mine} ${foe}`);
+    assert.equal(Engine.threatened(next, 'b0'), false, `${mine} ${foe}`);
+  }
 });

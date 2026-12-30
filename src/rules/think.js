@@ -1,6 +1,7 @@
 // How the computer thinks: it looks a few moves ahead and picks the move that serves its goals best.
 // The goals are in worth(): keep its pieces, capture the child's, bring a pawn to the last rank, and stop the child's pawns.
-// Between moves that are equally good it prefers one that sets a trap: a piece the child can capture, but only at a loss.
+// Between moves that are equally good it presses the child: it attacks pieces that nothing protects, leaves them fewer safe
+// squares, and sets traps, where a piece can be captured only at a loss.
 // It expects the child to answer with the best move, and knows that a black piece that can capture must capture.
 // Not used for a king, whose only goal is to run
 
@@ -91,6 +92,32 @@ export function makeThinker(pieces) {
     return best;
   }
 
+  // The squares a side attacks: how many of its pieces reach each one
+  function reached(side) {
+    const out = new Array(64).fill(0);
+    for (let sq = 0; sq < 64; sq++) {
+      const code = board[sq] * side;
+      if (code <= 0) continue;
+      if (code === PAWN) {
+        for (const df of [-1, 1]) if ((sq & 7) + df >= 0 && (sq & 7) + df < 8 && sq + 8 * side >= 0 && sq + 8 * side < 64) out[sq + 8 * side + df]++;
+        continue;
+      }
+      for (const ray of RAYS[code][sq]) for (const to of ray) { out[to]++; if (board[to]) break; }
+    }
+    return out;
+  }
+  // How hard a move presses the child: the pieces it attacks that nothing protects, and how few safe squares they have left
+  function pressure(m) {
+    const code = board[m.from], hit = board[m.to];
+    board[m.to] = landed(code, m.to); board[m.from] = 0;
+    const black = reached(-1), white = reached(1), { quiet } = movesFor(1);
+    let score = 0;
+    for (let sq = 0; sq < 64; sq++) if (board[sq] > 0 && black[sq] && !white[sq]) score += 10;
+    for (const move of quiet) if (!black[move & 63]) score--;
+    board[m.from] = code; board[m.to] = hit;
+    return score;
+  }
+
   // How many captures a move offers the child that would cost at least a pawn. The move is a best one, so a child who sees
   // the trap gains nothing from it
   function traps(m, top) {
@@ -127,7 +154,7 @@ export function makeThinker(pieces) {
     // Equal in the long run, such as when everything is lost anyway: the better one for now, so black never gives up
     const top = order[0].value, equal = order.filter(o => o.value === top), near = Math.max(...equal.map(o => o.near));
     const good = equal.filter(o => o.near === near).map(o => o.m);
-    const trapping = good.map(m => ({ m, n: Math.abs(top) > OVER / 2 ? 0 : traps(m, top) })), most = Math.max(...trapping.map(o => o.n));
+    const trapping = good.map(m => ({ m, n: (Math.abs(top) > OVER / 2 ? 0 : 15 * traps(m, top)) + pressure(m) })), most = Math.max(...trapping.map(o => o.n));
     return trapping.filter(o => o.n === most).map(o => o.m);
   };
 }

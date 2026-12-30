@@ -96,15 +96,20 @@ export const Engine = (() => {
     return m && !m.takes && knightLock(apply(pos, m)) ? null : m;    // Skips one turn so the level stays solvable
   }
   const think = makeThinker(PIECES);
-  // A black piece that can capture always does. A careless turn is random, see SLIP
+  // A black piece that can capture always does, and takes the best capture. A careless turn is random, see SLIP
   function choose(pos, rnd, slip) {
     const foes = pos.filter(p => p.side === 'b'), all = foes.flatMap(d => movesOf(pos, d));
     if (!all.length) return null;
     const eating = all.filter(m => m.takes), king = foes.some(d => d.type === 'K');
-    const careless = rnd() < slip;
-    if (eating.length) return pick(careless || king ? eating : think(pos, eating), rnd);
+    const careless = rnd() < (king || foes.some(d => threatened(pos, d.id)) ? slip.attacked : slip.calm);
+    if (eating.length) return pick(king ? biggest(pos, eating) : think(pos, eating), rnd);
     if (careless) return pick(saving(pos, all) || pick(foes.map(d => movesOf(pos, d)).filter(l => l.length), rnd), rnd);
     return king ? roomiest(pos, all) : pick(think(pos, all), rnd);
+  }
+  // The captures that take the most valuable piece
+  function biggest(pos, moves) {
+    const value = m => FORCE.value[at(pos, m.to).type], most = Math.max(...moves.map(value));
+    return moves.filter(m => value(m) === most);
   }
   // A foe is protected when another foe could capture back on its square, and loose when it can be captured for free
   const guarded = (pos, d) => pos.some(p => p.side === 'b' && p.id !== d.id && reach(pos, p).includes(d.sq));

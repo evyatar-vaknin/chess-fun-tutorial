@@ -49,7 +49,8 @@ for (const foe of FOES) {
         assert.equal(Engine.outcome(Engine.start(level), 'w'), null, id);
         if (!canBeat(match.pieces, foe.as, n)) continue;
         let won = false;
-        for (let i = 0; i < 200 && !won; i++) won = play(level, id + i).result === 'win';
+        // Both players take turns, because running with a pawn sometimes wins where care does not. The hardest start is won once in 100
+        for (let i = 0; i < 600 && !won; i++) won = play(level, id + i, i % 2 === 0).result === 'win';
         assert.ok(won, `${id}: never won`);
       }
     }
