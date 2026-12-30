@@ -23,6 +23,8 @@ try {
   if (s) {
     // Up to version 6, K was a disc. Its stars are dropped, because the king took its place
     const discs = s.version < 7 && !!s.match && s.match.foe === 'K';
+    // There were ten levels up to game 1.1, so a saved random level was number 10. Only a random level has a layout
+    if (s.layout && isMatch(s.match)) s.level = stepCount(s.match);
     if (s.version >= 6 && s.version <= 7 && isMatch(s.match) && !discs && s.level >= 0 && s.level <= stepCount(s.match)) {
       Object.assign(save, { match: copy(s.match), level: s.level, layout: s.layout || '', game: s.game || null });
     }

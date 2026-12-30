@@ -59,8 +59,10 @@ export function canMate({ R = 0, B = 0, N = 0, Q = 0, P = 0 }) {
 }
 
 // A lone pawn after the first level almost never beats a bishop, a rook or a queen, and from some starts it cannot at all.
+// Random levels (n after the last step) may have no win for pawns against pawns.
 // The game does not use this either
-export const canBeat = (pieces, foe, n) => foe === 'K' ? canMate(pieces) : n === 0 || !'BRQ'.includes(foe) || Object.keys(pieces).some(t => t !== 'P' && pieces[t]) || pieces.P > 1;
+const lucky = (pieces, foe) => foe === 'P' && !Object.keys(pieces).some(t => t !== 'P' && pieces[t]);
+export const canBeat = (pieces, foe, n) => foe === 'K' ? canMate(pieces) : n >= 20 && lucky(pieces, foe) ? false : n === 0 || !'BRQ'.includes(foe) || Object.keys(pieces).some(t => t !== 'P' && pieces[t]) || pieces.P > 1;
 
 // Every set of pieces without pawns that the child can choose
 export function allSets() {
