@@ -65,11 +65,11 @@ export const fightArt = (white, black) => scene(fighter(white, 'mad') + fighter(
   + SPARKS.map((s, i) => star(...s, 'spark s' + i)).join(''));
 
 // result is the child's: 'win', 'loss' or 'draw'. The winner jumps with its arms up and the loser droops.
-// In a draw both are equally tired and shake hands. prize is the animal that was won, or null
+// In a draw both are equally tired and shake hands. prize is the animal that was won, or null when the win gives no star
 export function resultArt(result, white, black, prize) {
   if (result === 'draw') return scene(fighter(white, 'tired') + fighter(black, 'tired') + drop(17, 33) + drop(103, 33) + cloud('gone'));
   const won = result === 'win', x = won ? 89 : 31;
   return scene(fighter(won ? black : white, 'sad') + fighter(won ? white : black, 'glad')
     + [-11, 0, 11].map((dx, i) => star(x + dx, 40 - (i === 1 ? 4 : 0), 6, 'dizzy')).join('')
-    + (won ? `<g transform="translate(46 0) scale(1.17)"><g class="prize">${STAR}${prize ? animalText(prize, 13) : ''}</g></g>` : '') + cloud('gone'));
+    + (won && prize ? `<g transform="translate(46 0) scale(1.17)"><g class="prize">${STAR}${animalText(prize, 13)}</g></g>` : '') + cloud('gone'));
 }

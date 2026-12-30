@@ -88,6 +88,12 @@ test('risky squares: where a foe can capture, and none from a cactus', () => {
   assert.deepEqual(risky('C'), []);
 });
 
+test('risky squares for a person who plays black: where white can capture, and never by a black piece', () => {
+  const pos = Engine.start({ pieces: ['Ra1'], foes: [{ at: 'a5', as: 'R' }, { at: 'h8', as: 'N' }] });
+  const risk = [...Engine.riskySquares(pos, 'b1', 'w')].map(Engine.name).sort();
+  assert.deepEqual(risk, ['a2', 'a3', 'a4', 'a5', 'b1', 'c1', 'd1', 'e1', 'f1', 'g1', 'h1']);
+});
+
 test('computer reply: a cactus does not move, and a foe that can capture does', () => {
   assert.equal(Engine.reply(board(['Ra1'], [{ at: 'e5', as: 'C' }]), always(0)), null);
   assert.deepEqual(targets(board(['Re4'], [{ at: 'e5', as: 'C' }]), 'b0'), []);

@@ -24,8 +24,9 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   --b:min(100vw - 12px - var(--rim) - var(--edge), var(--vh) - 2*var(--btn) - 36px - var(--rim) - var(--edge));
 }
 .bar{display:flex;gap:var(--gap);justify-content:center;flex:none}
-#top{width:calc(var(--b) + var(--rim) + var(--edge))}
-#btnMenu{margin-right:auto;background:var(--last)}
+#top,#tools{width:calc(var(--b) + var(--rim) + var(--edge))}
+#btnMenu{background:var(--last)}
+#btnBlack,#btnWhite{margin-right:auto}      /* Each player is on its own side of the board */
 #log{display:none}
 @media (orientation:portrait) and (min-width:600px) and (min-height:900px){
   :root{--btn:68px;--gap:14px}
@@ -40,8 +41,10 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
     --b:min(var(--vh) - 12px - var(--rim) - var(--edge), 100vw - 2*var(--btn) - 46px - var(--rim) - var(--edge));
   }
   .bar{flex-direction:column}
-  #top{width:auto;height:calc(var(--b) + var(--rim) + var(--edge))}
-  #btnMenu{margin:0 0 auto}
+  #top,#tools{width:auto;height:calc(var(--b) + var(--rim) + var(--edge))}
+  #btnBlack{margin:0 0 auto}
+  #btnWhite{margin:auto 0 0;order:1}
+  #tools::before{content:"";margin:auto 0 calc(-1*var(--gap))}      /* The other buttons stay in the middle */
 }
 /* An almost square window has no free corner, so the board gives up a little height for the version number */
 @media (orientation:landscape) and (max-aspect-ratio:8/5) and (max-width:999px){
@@ -58,7 +61,7 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 }
 
 /* Five buttons in a row, also on a screen 320 wide */
-@media (orientation:portrait){ #top{gap:min(var(--gap), calc((100vw - 12px - 5*var(--btn)) / 4))} }
+@media (orientation:portrait){ #top,#tools{gap:min(var(--gap), calc((100vw - 12px - 5*var(--btn)) / 4))} }
 @media (orientation:portrait){ #app:has(#log.open){justify-content:flex-start} }
 
 /* The bottom left corner of the window, outside the board. Not too close to the edge, because tablet screens have round corners */
@@ -76,12 +79,21 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .btn:disabled{opacity:.35;cursor:default}
 .btn svg{width:58%;height:58%;pointer-events:none}   /* A picture that is drawn again during a press must not lose the press */
 
-/* The demo: only the stop button and the sound button are left, and the others keep their place so that nothing jumps */
-.demo #btnDemo{background:var(--danger);color:#fff}
-.demo :is(#btnMenu,#btnAnimals,#btnGear,#tools){visibility:hidden}
+/* The players: a round button in the colour of the side. The one whose turn it is hops, and stays larger with a yellow ring */
+.player{border-radius:50%;transition:scale .2s,box-shadow .2s;scale:.88}
+#btnWhite{background:#fffdf6;color:var(--ink)}
+#btnBlack{background:#24201d;color:var(--light)}
+.player svg{width:66%;height:66%}
+.player.active{scale:1;box-shadow:0 0 0 5px var(--last),0 0 14px 5px #f4cf3e99;animation:hop-in .8s}
+#board.hop-w .pc.w svg,#board.hop-b .pc.b svg{animation:hop-in .8s .1s}
+@keyframes hop-in{20%{translate:0 -16%} 40%{translate:0 0} 60%{translate:0 -9%} 80%{translate:0 0}}
+
+/* The demo: the stop button takes the menu's place, the players and the sound button stay, and the others leave a gap so that nothing jumps */
+#btnStop{background:var(--danger);color:#fff}
+.demo #btnMenu{display:none}
+.demo :is(#btnAnimals,#btnGear,#tools .btn:not(.player)){visibility:hidden}
 .demo #frame{box-shadow:0 0 0 5px var(--last),0 6px 18px #0006}
-.demo .prize{display:none}                   /* Watching wins no star and no animal */
-#btnDemo.point{animation:point .5s}
+#btnStop.point{animation:point .5s}
 @keyframes point{40%{scale:1.3}}
 
 /* ---------- Menu ---------- */
@@ -269,4 +281,4 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .acts button{flex:1;min-height:48px;border-radius:10px;font-weight:700;font-size:17px}
 #sClose{background:var(--felt);color:var(--cream)} #sReset{background:#ead9bd} #sReset.sure{background:var(--danger);color:#fff}
 
-@media (prefers-reduced-motion:reduce){ .shake,#end,#end *,#end:not(.fight) .row,.sq.alarm::before,.pc.check::after{animation:none} .cloud.gone{display:none} }
+@media (prefers-reduced-motion:reduce){ .shake,#end,#end *,#end:not(.fight) .row,.sq.alarm::before,.pc.check::after,.player.active,#board .pc svg{animation:none} .cloud.gone{display:none} }

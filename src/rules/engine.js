@@ -69,11 +69,11 @@ export const Engine = (() => {
   const apply = (pos, m) => pos.filter(p => p.id !== m.takes)
     .map(p => p.id === m.id ? { ...p, sq: m.to, type: crowned(p, m.to) ? 'Q' : p.type } : p);
   const threatened = (pos, id) => attacked(pos, pos.find(p => p.id === id).sq);
-  // Squares where a foe can capture. The piece about to move does not count as a blocker.
+  // Squares where the side by can capture: the foes, or white when a person plays black. The piece about to move does not count as a blocker.
   // A king cannot capture a protected piece, so a square next to it is risky only when no other piece protects it
-  function riskySquares(pos, movingId) {
+  function riskySquares(pos, movingId, by = 'b') {
     const rest = pos.filter(p => p.id !== movingId);
-    return new Set(rest.filter(d => d.side === 'b').flatMap(d =>
+    return new Set(rest.filter(d => d.side === by).flatMap(d =>
       reach(rest, d).filter(s => d.type !== 'K' || !attacked(rest.filter(p => p.id !== d.id && p.sq !== s), s))));
   }
 
