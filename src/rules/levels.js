@@ -20,9 +20,10 @@ export const FOES = [
   { id: 'K', as: 'K', steps: 'king' },
   { id: 'C', as: 'C', steps: 'cactus' },
 ];
-// The computer plays the same way at every level. It thinks ahead, except that with this chance (0 to 1) on a given turn it
-// is careless and moves at random. Without it a lone piece that runs away is never caught
-export const SLIP = 0.4;
+// The computer plays the same way at every level. It thinks ahead, except that with a chance (0 to 1) on a given turn it
+// is careless and moves at random. attacked: when the child attacks one of its pieces, and always for a king. Without it a lone
+// piece that runs away is never caught. calm: on other turns. Lower makes black hunt better, and the game harder
+export const SLIP = { attacked: 0.4, calm: 0.2 };
 /*
   Only the start makes a level harder.
   count: how many foes, for a middling set of pieces. FORCE adapts it to the pieces the child chose. There is only ever one king
