@@ -52,7 +52,7 @@ The menu opens on the levels of the current match, and the two pictures on top l
 
 The advanced mode, for the same child later on. It is separate from the matches, in the same game. Two pictures at the top of the menu, a pawn and a fallen king, lead from one mode to the other.
 
-- Ten puzzles of checkmate in one move. There are five ideas, with two puzzles each: two rooks, the back row, a queen protected by her king, a queen protected by another piece, and a knight against a king shut in by its own pieces. All are open from the start.
+- Sixteen puzzles of checkmate in one move. There are eight ideas, with two puzzles each: two rooks, the back row, a queen protected by her king, a rook with its king, a pawn that becomes a queen, a queen protected by another piece, scholar's mate with all the pieces on the board, and a knight against a king shut in by its own pieces. All are open from the start.
 - No text. The first puzzle of each idea opens with a demonstration: inside a yellow frame, the computer plays the checkmate in another position. Then the puzzle appears, and the child's button hops. The eye button shows the demonstration again at any time.
 - Every puzzle has exactly one solution, and the tests check it.
 - A move that is not checkmate loses the puzzle, also a stalemate. First black answers in a way that shows what was missed, such as the king getting away or capturing the piece. Then the loss is shown, without the fight, and the same puzzle starts again by itself. A tap starts it sooner. There is no limit on tries and no undo.

@@ -9,10 +9,10 @@ const moves = (pos, side) => pos.filter(p => p.side === side).flatMap(p => moves
 const mates = pos => moves(pos, 'w').filter(m => outcome(apply(pos, m), 'b') === 'win').map(m => name(m.from) + name(m.to));
 const targets = (pos, sq) => movesOf(pos, pos.find(p => p.sq === parse(sq))).map(m => name(m.to)).sort();
 
-test('ten puzzles, two for each idea, each with its own id', () => {
-  assert.equal(PUZZLES.length, 10);
+test('sixteen puzzles, two for each idea, each with its own id', () => {
+  assert.equal(PUZZLES.length, 16);
   for (const idea of IDEAS) assert.equal(idea.puzzles.length, 2);
-  assert.equal(new Set(PUZZLES.map(p => p.id)).size, 10);
+  assert.equal(new Set(PUZZLES.map(p => p.id)).size, 16);
 });
 
 test('every position is a legal one: a king on each side, apart, neither in check, and no pawn on the first or last rank', () => {
