@@ -93,7 +93,10 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .demo #btnMenu{display:none}
 .demo :is(#btnAnimals,#btnGear,#tools .btn:not(.player)){visibility:hidden}
 .demo #frame{box-shadow:0 0 0 5px var(--last),0 6px 18px #0006}
-#btnStop.point{animation:point .5s}
+:is(#btnStop,#btnShow).point{animation:point .5s}
+/* The puzzles: the players are fixed, so they are pictures and not buttons. The demonstration has the demo's yellow frame */
+.player:disabled{opacity:1}
+.showing #frame{box-shadow:0 0 0 5px var(--last),0 6px 18px #0006}
 @keyframes point{40%{scale:1.3}}
 
 /* ---------- Menu ---------- */
@@ -113,11 +116,17 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .at-pieces .tile:not(.on) svg{opacity:.45}
 .at-foe .tiles{max-width:calc(3*var(--t) + 28px)}
 #menu .foe{background:var(--dark)}
-.match{display:flex;justify-content:center;gap:16px;margin-top:44px}
+.match{display:flex;justify-content:center;gap:16px;margin-top:64px}
 #menu .chip{width:auto;height:auto;min-height:84px;min-width:84px;max-width:calc(100vw - 140px);padding:6px 10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;background:var(--sel);border-radius:20px}
 #menu .chip.foe{background:var(--dark)}
 #menu .chip svg{width:64px;height:64px}
 #menu .chip svg:nth-last-child(n+4),#menu .chip svg:nth-last-child(n+4)~svg{width:36px;height:36px}
+/* The two modes: a row on top, or a column on the left in landscape */
+.modes{position:absolute;top:12px;left:12px;display:flex;gap:10px}
+#menu .mode{width:56px;height:56px;background:var(--felt-dark)}
+#menu .mode.main{background:var(--last)}
+.mode svg{width:84%;height:84%}
+.mode.puzzles svg{rotate:90deg}                /* The king that fell over */
 .levels{display:grid;grid-template-columns:repeat(5,var(--m));gap:10px}
 .lvl{width:var(--m);height:var(--m);font-size:calc(var(--m)*.45);font-weight:700}
 .lvl.now{background:var(--last)}
@@ -135,10 +144,11 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .animal.missing svg{filter:brightness(0);opacity:.4}
 @media (orientation:portrait){ .at-foe{--t:min(130px, calc((100vw - 52px) / 3))} }
 @media (orientation:landscape){
-  #menu{--m:min(76px, calc((var(--vh) - 160px) / 3), calc((100vw - 170px) / 10)); --t:min(150px, calc((100vw - 140px) / 5), calc((var(--vh) - 134px) / 2))}
+  #menu{--m:min(76px, calc((var(--vh) - 160px) / 3), calc((100vw - 216px) / 10)); --t:min(150px, calc((100vw - 140px) / 5), calc((var(--vh) - 134px) / 2))}
   #screen{gap:16px}
   .at-foe .tiles,.at-pieces .tiles{max-width:calc(5*var(--t) + 56px)}
   .match{margin-top:0}
+  .modes{flex-direction:column}
   .animals{--a:min(96px, calc((100vw - 220px) / 10), calc((var(--vh) - 56px) / 4));grid-template-columns:repeat(10,var(--a));margin-top:0}
   #menu .chip{min-height:72px;flex-wrap:nowrap;max-width:none}
   #menu .chip svg{width:56px;height:56px}
