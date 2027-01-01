@@ -50,12 +50,14 @@ The menu opens on the levels of the current match, and the two pictures on top l
 
 ## Puzzles
 
-The advanced mode, for the same child later on. It is separate from the matches, in the same game. Two pictures at the top of the menu, a pawn and a fallen king, lead from one mode to the other.
+The advanced mode, for the same child later on. It is separate from the matches, in the same game. The pictures at the top of the menu, a pawn and a fallen king, lead from one mode to the other. The king appears twice, with the number 1 or 2: the moves to checkmate.
 
-- Sixteen puzzles of checkmate in one move. There are eight ideas, with two puzzles each: two rooks, the back row, a queen protected by her king, a rook with its king, a pawn that becomes a queen, a queen protected by another piece, scholar's mate with all the pieces on the board, and a knight against a king shut in by its own pieces. All are open from the start.
+- Checkmate in one move: sixteen puzzles. There are eight ideas, with two puzzles each: two rooks, the back row, a queen protected by her king, a rook with its king, a pawn that becomes a queen, a queen protected by another piece, scholar's mate with all the pieces on the board, and a knight against a king shut in by its own pieces. All are open from the start.
+- Checkmate in two moves: twenty puzzles, on eight ideas: two pieces against one guard of the back row, two rooks that chase the king, the king that comes closer before the queen or the rook gives checkmate, a pawn that becomes a queen, a queen that chases the king into its own pieces, and two ways of giving up the queen. After the first move black has only one reply, except in the chase, where the same move is checkmate after every reply. Checkmate in three moves or more is not planned, because at this age it would turn into guessing.
 - No text. The first puzzle of each idea opens with a demonstration: inside a yellow frame, the computer plays the checkmate in another position. Then the puzzle appears, and the child's button hops. The eye button shows the demonstration again at any time.
+- In a puzzle of two moves, black replies to a right first move and the child goes on. The puzzle is lost as soon as no checkmate is left in the remaining moves, and it starts again from the first move.
 - Every puzzle has exactly one solution, and the tests check it.
-- A move that is not checkmate loses the puzzle, also a stalemate. First black answers in a way that shows what was missed, such as the king getting away or capturing the piece. Then the loss is shown, without the fight, and the same puzzle starts again by itself. A tap starts it sooner. There is no limit on tries and no undo.
+- A wrong move loses the puzzle, also a stalemate. First black answers in a way that shows what was missed, such as the king getting away or capturing the piece. Then the loss is shown, without the fight, and the same puzzle starts again by itself. A tap starts it sooner. There is no limit on tries and no undo.
 - The first time a puzzle is solved gives a star and an animal. Solving it again gives neither, because the answer is already known.
 - A puzzle is always a person who plays white against the computer, so the two player buttons cannot be changed there.
 - The positions are data in `src/rules/puzzles.js`.

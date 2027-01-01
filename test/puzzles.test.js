@@ -9,10 +9,13 @@ const moves = (pos, side) => pos.filter(p => p.side === side).flatMap(p => moves
 const mates = pos => moves(pos, 'w').filter(m => outcome(apply(pos, m), 'b') === 'win').map(m => name(m.from) + name(m.to));
 const targets = (pos, sq) => movesOf(pos, pos.find(p => p.sq === parse(sq))).map(m => name(m.to)).sort();
 
-test('sixteen puzzles, two for each idea, each with its own id', () => {
-  assert.equal(PUZZLES.length, 16);
-  for (const idea of IDEAS) assert.equal(idea.puzzles.length, 2);
-  assert.equal(new Set(PUZZLES.map(p => p.id)).size, 16);
+const inOne = PUZZLES.filter(p => p.moves === 1), inTwo = PUZZLES.filter(p => p.moves === 2);
+const key = m => name(m.from) + name(m.to);
+
+test('sixteen puzzles in one move and twenty in two, and each has its own id and position', () => {
+  assert.deepEqual([inOne.length, inTwo.length], [16, 20]);
+  assert.equal(new Set(PUZZLES.map(p => p.id)).size, 36);
+  assert.equal(new Set([...PUZZLES, ...IDEAS.map(i => i.show)].map(p => p.white + p.black)).size, 36 + IDEAS.length);
 });
 
 test('every position is a legal one: a king on each side, apart, neither in check, and no pawn on the first or last rank', () => {
@@ -27,24 +30,47 @@ test('every position is a legal one: a king on each side, apart, neither in chec
   }
 });
 
-test('every puzzle has exactly one move that is checkmate', () => {
-  for (const p of PUZZLES) assert.equal(mates(start(puzzle(p))).length, 1, `${p.id}: ${mates(start(puzzle(p)))}`);
+test('every puzzle of one move has exactly one move that is checkmate', () => {
+  for (const p of inOne) assert.equal(mates(start(puzzle(p))).length, 1, p.id);
 });
 
-test('every demonstration ends in checkmate, and is not one of the puzzles', () => {
-  for (const { show, puzzles } of IDEAS) {
-    assert.ok(mates(start(puzzle(show))).includes(show.move), show.white);
-    assert.ok(puzzles.every(p => p.white !== show.white || p.black !== show.black));
+test('every puzzle of two moves has exactly one right first move, and then one checkmate after every reply', () => {
+  for (const p of inTwo) {
+    const pos = start(puzzle(p));
+    assert.equal(mates(pos).length, 0, p.id);
+    const right = moves(pos, 'w').map(m => ({ m, next: apply(pos, m) })).filter(o => !outcome(o.next, 'b')
+      && moves(o.next, 'b').every(r => Engine.mateIn(apply(o.next, r), 1)));
+    assert.equal(right.length, 1, `${p.id}: ${right.map(o => key(o.m))}`);
+    const replies = moves(right[0].next, 'b');
+    assert.ok(replies.length === 1 || p.id.startsWith('chase'), p.id);
+    for (const r of replies) assert.equal(mates(apply(right[0].next, r)).length, 1, p.id);
   }
 });
 
-test('after every other move black has a legal reply, or it is stalemate', () => {
+test('every demonstration plays to checkmate with the replies of the game', () => {
+  for (const { show, moves: n } of IDEAS) {
+    const list = show.move.split(' ');
+    assert.equal(list.length, n);
+    let pos = start(puzzle(show));
+    list.forEach((text, i) => {
+      assert.equal(outcome(pos, 'w'), null);
+      const m = moves(pos, 'w').find(x => key(x) === text);
+      pos = apply(pos, m);
+      if (i < n - 1) pos = apply(pos, Engine.escape(pos, m, n - 1 - i));
+    });
+    assert.equal(outcome(pos, 'b'), 'win', show.white);
+  }
+});
+
+test('black has a legal reply to every move, and after a wrong one it leaves no checkmate in the moves that are left', () => {
   for (const p of PUZZLES) {
     const pos = start(puzzle(p));
     for (const m of moves(pos, 'w')) {
-      const next = apply(pos, m), result = outcome(next, 'b'), reply = Engine.escape(next, m);
-      if (result) assert.equal(reply, null, p.id);
-      else assert.ok(moves(next, 'b').some(x => x.id === reply.id && x.to === reply.to), p.id);
+      const next = apply(pos, m), result = outcome(next, 'b'), reply = Engine.escape(next, m, p.moves - 1), all = moves(next, 'b');
+      if (result) { assert.equal(reply, null, p.id); continue; }
+      assert.ok(all.some(x => x.id === reply.id && x.to === reply.to), p.id);
+      const right = all.every(r => Engine.mateIn(apply(next, r), p.moves - 1));
+      assert.equal(Engine.mateIn(apply(next, reply), p.moves - 1), right, `${p.id} ${key(m)}`);
     }
   }
 });

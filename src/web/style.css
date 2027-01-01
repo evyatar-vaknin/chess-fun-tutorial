@@ -121,12 +121,12 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 #menu .chip.foe{background:var(--dark)}
 #menu .chip svg{width:64px;height:64px}
 #menu .chip svg:nth-last-child(n+4),#menu .chip svg:nth-last-child(n+4)~svg{width:36px;height:36px}
-/* The two modes: a row on top, or a column on the left in landscape */
+/* The modes: a row on top, or a column on the left in landscape */
 .modes{position:absolute;top:12px;left:12px;display:flex;gap:10px}
 #menu .mode{width:56px;height:56px;background:var(--felt-dark)}
 #menu .mode.main{background:var(--last)}
 .mode svg{width:84%;height:84%}
-.mode.puzzles svg{rotate:90deg}                /* The king that fell over */
+:is(.mate1,.mate2) svg{rotate:90deg}                /* The king that fell over */
 .levels{display:grid;grid-template-columns:repeat(5,var(--m));gap:10px}
 .lvl{width:var(--m);height:var(--m);font-size:calc(var(--m)*.45);font-weight:700}
 .lvl.now{background:var(--last)}
@@ -152,6 +152,9 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
   .animals{--a:min(96px, calc((100vw - 220px) / 10), calc((var(--vh) - 56px) / 4));grid-template-columns:repeat(10,var(--a));margin-top:0}
   #menu .chip{min-height:72px;flex-wrap:nowrap;max-width:none}
   #menu .chip svg{width:56px;height:56px}
+  .match{max-width:calc(100vw - 152px)}                /* Many pieces get smaller, and leave room for the modes */
+  #menu .chip:not(.foe){flex-shrink:1}
+  #menu .chip:not(.foe) svg{min-width:0}
   .levels{gap:8px;grid-template-columns:repeat(10,var(--m))}
 }
 .badge{

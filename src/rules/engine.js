@@ -154,12 +154,19 @@ export const Engine = (() => {
     return isStuck(pos, turn) ? 'draw' : null;
   }
 
-  // Black's reply in a puzzle to a move that was not checkmate. It shows what the move missed: the piece that moved is captured,
-  // or else the king gets away, or else another piece helps it
-  function escape(pos, missed) {
-    const all = pos.filter(p => p.side === 'b').flatMap(p => movesOf(pos, p)), king = kingOf(pos);
-    const runs = all.filter(m => m.id === king.id);
-    return all.find(m => m.takes === missed.id) || runs.find(m => m.takes) || (runs.length ? roomiest(pos, runs) : all[0] || null);
+  // White is to move, and can give checkmate in n moves whatever black replies
+  const all = (pos, side) => pos.filter(p => p.side === side).flatMap(p => movesOf(pos, p));
+  const mateIn = (pos, n) => n > 0 && all(pos, 'w').some(m => {
+    const next = apply(pos, m), result = outcome(next, 'b');
+    return result ? result === 'win' : n > 1 && all(next, 'b').every(r => mateIn(apply(next, r), n - 1));
+  });
+  // Black's reply in a puzzle to a move that was not checkmate, when white has n more moves. If the move was wrong, the reply
+  // is one that stops the checkmate, and it shows what the move missed: the piece that moved is captured, or else the king gets
+  // away, or else another piece helps it. If the move was right, no reply stops it
+  function escape(pos, missed, n = 0) {
+    const every = all(pos, 'b'), stops = every.filter(m => !mateIn(apply(pos, m), n)), list = stops.length ? stops : every;
+    const runs = list.filter(m => m.id === kingOf(pos).id);
+    return list.find(m => m.takes === missed.id) || runs.find(m => m.takes) || (runs.length ? roomiest(pos, runs) : list[0] || null);
   }
 
   // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'P' }, and a short name for the match
@@ -236,5 +243,5 @@ export const Engine = (() => {
       + name(m.from) + (m.takes ? 'x' : '-') + name(m.to) + (crowned(p, m.to) ? 'Q' : '')
       + (p.side === 'w' && inCheck(next) ? outcome(next, 'b') === 'win' ? '#' : '+' : '');
   };
-  return { PIECES, start, puzzle, escape, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
+  return { PIECES, start, puzzle, mateIn, escape, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
 })();
