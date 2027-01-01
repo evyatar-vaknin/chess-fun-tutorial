@@ -55,7 +55,7 @@ The advanced mode, for the same child later on. It is separate from the matches,
 - Ten puzzles of checkmate in one move. There are five ideas, with two puzzles each: two rooks, the back row, a queen protected by her king, a queen protected by another piece, and a knight against a king shut in by its own pieces. All are open from the start.
 - No text. The first puzzle of each idea opens with a demonstration: inside a yellow frame, the computer plays the checkmate in another position. Then the puzzle appears, and the child's button hops. The eye button shows the demonstration again at any time.
 - Every puzzle has exactly one solution, and the tests check it.
-- A move that is not checkmate is not a loss. Black answers in a way that shows what was missed, such as the king getting away or capturing the piece. Then the move is taken back, and the eye button jumps. There is no limit on tries and no undo button.
+- A move that is not checkmate loses the puzzle, also a stalemate. First black answers in a way that shows what was missed, such as the king getting away or capturing the piece. Then the loss is shown, without the fight, and the same puzzle starts again by itself. A tap starts it sooner. There is no limit on tries and no undo.
 - The first time a puzzle is solved gives a star and an animal. Solving it again gives neither, because the answer is already known.
 - A puzzle is always a person who plays white against the computer, so the two player buttons cannot be changed there.
 - The positions are data in `src/rules/puzzles.js`.

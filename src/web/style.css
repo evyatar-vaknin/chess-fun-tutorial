@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--last);outline-offset:2px}
 .demo #btnMenu{display:none}
 .demo :is(#btnAnimals,#btnGear,#tools .btn:not(.player)){visibility:hidden}
 .demo #frame{box-shadow:0 0 0 5px var(--last),0 6px 18px #0006}
-:is(#btnStop,#btnShow).point{animation:point .5s}
+#btnStop.point{animation:point .5s}
 /* The puzzles: the players are fixed, so they are pictures and not buttons. The demonstration has the demo's yellow frame */
 .player:disabled{opacity:1}
 .showing #frame{box-shadow:0 0 0 5px var(--last),0 6px 18px #0006}

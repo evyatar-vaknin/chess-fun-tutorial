@@ -99,7 +99,9 @@ let showing = false;                         // The demonstration before a puzzl
 const inPuzzle = () => save.puzzle !== null;
 const posAt = i => i < 0 ? first : plies[i].pos;
 const live = () => posAt(plies.length - 1);
-const resultAt = i => Engine.outcome(posAt(i), i >= 0 && plies[i].side === 'w' ? 'b' : 'w');      // 'win', 'loss', 'draw' or null
+const outcomeAt = i => Engine.outcome(posAt(i), i >= 0 && plies[i].side === 'w' ? 'b' : 'w');      // 'win', 'loss', 'draw' or null
+// A puzzle has one move: if it was not checkmate, the puzzle is lost, after black's reply or at once in a stalemate
+const resultAt = i => inPuzzle() && i >= 0 && outcomeAt(i) !== 'win' && (plies[i].side === 'b' || outcomeAt(i)) ? 'loss' : outcomeAt(i);
 const result = () => resultAt(plies.length - 1);
 // The next step of the turn (the computer's reply, the ending). There is never more than one.
 // The timer only decides when. If the browser froze it in the background, runPending finishes the turn without it
@@ -208,13 +210,12 @@ function showIdea() {
     later(() => makeMove(m), 1100);
   }, 1000);
 }
-// Not checkmate: black's reply shows what was missed, such as the way out for the king, and then the move is taken back
+// Not checkmate: black's reply shows what was missed, such as the way out for the king, and then the puzzle is lost.
+// There is no fight, and the same puzzle starts again by itself, so that the next try comes quickly
+const LOSS_MS = 2500;
 function missed(m, side, check) {
   const reply = side === 'w' && !result() ? Engine.escape(live(), m) : null;
-  later(reply ? () => makeMove(reply) : () => {
-    busy = false; plies = []; point($('btnShow'));
-    play('no'); render();
-  }, reply ? check ? 1300 : 650 : result() ? 2200 : 1400);
+  later(reply ? () => makeMove(reply) : showResult, reply ? check ? 1300 : 650 : side === 'w' ? 2200 : 1400);
 }
 
 // A tap on a player changes a person to the computer and back. The game on the board goes on, and two computers are the demo
@@ -254,6 +255,7 @@ function showResult() {
   if (personWon()) throwConfetti();
   render();
   if (demo) later(demoNext, 3500);
+  else if (inPuzzle() && !personWon()) later(openPuzzle, LOSS_MS);
 }
 
 /* ---------- The demo ---------- */
@@ -304,7 +306,8 @@ function fighterOf(side) {
   const pos = live(), before = posAt(plies.length - 2), last = plies.at(-1).move;
   const king = pos.find(p => p.type === 'K' && p.side === side);
   const taken = result() === 'draw' ? null : before.find(p => !pos.some(x => x.id === p.id));
-  return [pos.find(p => p.id === last.id), king, taken, ...pos.filter(p => p.type !== 'C'), ...first].find(p => p && p.side === side);
+  const tried = inPuzzle() && first.find(p => p.id === plies[0].move.id);      // The piece that the child moved, also after it was captured
+  return [pos.find(p => p.id === last.id), tried, king, taken, ...pos.filter(p => p.type !== 'C'), ...first].find(p => p && p.side === side);
 }
 const starId = (match, level) => Engine.matchId(match) + ':' + (level + 1);
 const puzzleId = n => 'mate:' + PUZZLES[n].id;
@@ -373,7 +376,7 @@ function render() {
   // Check: the king's square glows and an exclamation mark pops up. Checkmate: the king falls over, as on a real board.
   // Checkmate and stalemate also cross out the squares around the king
   const king = pos.find(p => p.type === 'K' && p.side === 'b'), check = Engine.inCheck(pos);
-  const stuck = !!king && ['win', 'draw'].includes(resultAt(idx));
+  const stuck = !!king && ['win', 'draw'].includes(outcomeAt(idx));
   if (king) {
     sprites[king.id].classList.toggle('check', check);
     sprites[king.id].classList.toggle('mated', check && stuck);
@@ -404,8 +407,7 @@ function render() {
   $('btnWhite').disabled = $('btnBlack').disabled = inPuzzle();       // A puzzle is always the child against the computer
   // The two players. The one whose turn it is hops once and has a yellow ring, and between two people its pieces hop too
   for (const [side, id, color] of [['w', 'btnWhite', 'White'], ['b', 'btnBlack', 'Black']]) {
-    const el = $(id), back = inPuzzle() && busy && side === 'w';      // A wrong move is about to be taken back
-    const now = view === null && !over && !back && turn() === side, who = isComputer(side) ? 'computer' : 'person';
+    const el = $(id), now = view === null && !over && turn() === side, who = isComputer(side) ? 'computer' : 'person';
     if (el.dataset.who !== who) { el.dataset.who = who; el.innerHTML = ICON[who]; }
     el.classList.toggle('active', now);
     el.setAttribute('aria-label', `${color}: ${who}${now ? ', to move' : ''}${inPuzzle() ? '' : '. Tap to change'}`);
@@ -476,7 +478,7 @@ function render() {
     $('screen').replaceChildren(...screens[menu]());
   }
   const lim = undoLimit();
-  $('btnUndo').hidden = lim === 0 || inPuzzle();       // In a puzzle a wrong move is taken back by itself
+  $('btnUndo').hidden = lim === 0 || inPuzzle();       // A puzzle has one move, and a wrong one loses
   $('btnUndo').disabled = !canUndo();
   $('btnUndo').innerHTML = ICON.undo + (lim === 3 ? `<span class="badge">${Math.max(0, lim - undosUsed)}</span>` : '');
   $('btnAgain').disabled = !plies.length;
@@ -491,7 +493,7 @@ function render() {
     const white = fighterOf('w'), black = fighterOf('b');
     const art = fighting ? fightArt(white, black) : resultArt(over, white, black, prize);
     if (art !== endArt) $('endPic').innerHTML = endArt = art;        // Drawing it again would restart the animation
-    const btns = demo ? [] : personWon()
+    const btns = demo || inPuzzle() && !personWon() ? [] : personWon()
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
     const label = { again: 'Again', next: 'Next level', undo: 'Undo move' };
@@ -612,8 +614,8 @@ addEventListener('pagehide', leave);
 addEventListener('pageshow', comeBack);
 addEventListener('focus', () => { if (pending && Date.now() > pending.due + 400) comeBack(); });
 
-// A tap skips the fight
-$('end').addEventListener('click', () => { if (fighting) { hush(); runPending(); } });
+// A tap skips the fight, and after a lost puzzle it starts the next try at once
+$('end').addEventListener('click', () => { if (fighting) hush(); if (fighting || inPuzzle() && result() === 'loss') runPending(); });
 
 $('btnMenu').innerHTML = ICON.menu;
 const openMenu = screen => { menu = screen; draft = copy(save.match); play('pick'); render(); };
