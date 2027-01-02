@@ -29,6 +29,8 @@ export const Engine = (() => {
     ...level.pieces.map((p, i) => ({ id: 'w' + i, side: 'w', type: p[0], sq: parse(p.slice(1)) })),
     ...level.foes.map((d, i) => ({ id: 'b' + i, side: 'b', type: d.as, sq: parse(d.at) })),
   ];
+  // A puzzle { white: 'Kg1 Ra7', black: 'Ke8' } as a level
+  const puzzle = ({ white, black }) => ({ pieces: white.split(' '), foes: black.split(' ').map(p => ({ as: p[0], at: p.slice(1) })) });
   const at = (pos, sq) => pos.find(p => p.sq === sq);
 
   // Every square the piece attacks, including the first occupied one in each direction
@@ -45,8 +47,10 @@ export const Engine = (() => {
     }
     return out;
   }
-  const attacked = (pos, sq) => pos.some(p => p.side === 'w' && reach(pos, p).includes(sq));
-  // Only legal moves: a king is never captured, and never steps onto an attacked square
+  const attacked = (pos, sq, by = 'w') => pos.some(p => p.side === by && reach(pos, p).includes(sq));
+  const other = side => side === 'w' ? 'b' : 'w';
+  const kingOf = (pos, side = 'b') => pos.find(p => p.type === 'K' && p.side === side);
+  // Only legal moves: a king is never captured, and no move leaves the mover's own king attacked
   function movesOf(pos, p) {
     const out = [], pawn = p.type === 'P';
     if (pawn) {                                   // One step forward, or two from the home rank. Pawns never capture forward
@@ -62,7 +66,8 @@ export const Engine = (() => {
       if (!hit) { if (!pawn) out.push({ id: p.id, from: p.sq, to: s, takes: null }); }
       else if (hit.side !== p.side && hit.type !== 'K') out.push({ id: p.id, from: p.sq, to: s, takes: hit.id });
     }
-    return p.type === 'K' ? out.filter(m => !attacked(apply(pos, m), m.to)) : out;
+    const king = p.type === 'K' ? p : kingOf(pos, p.side);
+    return king ? out.filter(m => !attacked(apply(pos, m), king === p ? m.to : king.sq, other(p.side))) : out;
   }
   // A pawn that reaches the last rank becomes a queen
   const crowned = (p, to) => p.type === 'P' && rank(to) === (p.side === 'b' ? 0 : 7);
@@ -74,7 +79,7 @@ export const Engine = (() => {
   function riskySquares(pos, movingId, by = 'b') {
     const rest = pos.filter(p => p.id !== movingId);
     return new Set(rest.filter(d => d.side === by).flatMap(d =>
-      reach(rest, d).filter(s => d.type !== 'K' || !attacked(rest.filter(p => p.id !== d.id && p.sq !== s), s))));
+      reach(rest, d).filter(s => d.type !== 'K' || !attacked(rest.filter(p => p.id !== d.id && p.sq !== s), s, other(by)))));
   }
 
   // Randomness fixed by the seed and the move sequence: repeating a move after undo brings the same reply
@@ -138,17 +143,30 @@ export const Engine = (() => {
   }
   // One knight against one black knight: both change colour every turn, so if they share a colour on the child's turn, a capture is impossible
   const knightLock = pos => pos.length === 2 && pos.every(p => p.type === 'N') && shade(pos[0].sq) === shade(pos[1].sq);
-  const kingOf = pos => pos.find(p => p.type === 'K');
-  const inCheck = pos => { const k = kingOf(pos); return !!k && attacked(pos, k.sq); };
+  const inCheck = (pos, side = 'b') => { const k = kingOf(pos, side); return !!k && attacked(pos, k.sq, other(side)); };
   // The side to move has no legal move. A cactus never moves, so a board with only cacti is not stuck
   const isStuck = (pos, turn) => pos.some(p => p.side === turn && p.type !== 'C') && !pos.some(p => p.side === turn && movesOf(pos, p).length);
   // turn is the side to move. 'draw' is stalemate: that side has no legal move, and its king, if it has one, is not attacked
   function outcome(pos, turn) {
-    const king = kingOf(pos);
-    if (king && turn === 'b' && !movesOf(pos, king).length) return inCheck(pos) ? 'win' : 'draw';
+    if (kingOf(pos, turn) && isStuck(pos, turn)) return !inCheck(pos, turn) ? 'draw' : turn === 'b' ? 'win' : 'loss';
     if (!pos.some(p => p.side === 'b')) return 'win';
     if (!pos.some(p => p.side === 'w') || wrongShade(pos)) return 'loss';
     return isStuck(pos, turn) ? 'draw' : null;
+  }
+
+  // White is to move, and can give checkmate in n moves whatever black replies
+  const all = (pos, side) => pos.filter(p => p.side === side).flatMap(p => movesOf(pos, p));
+  const mateIn = (pos, n) => n > 0 && all(pos, 'w').some(m => {
+    const next = apply(pos, m), result = outcome(next, 'b');
+    return result ? result === 'win' : n > 1 && all(next, 'b').every(r => mateIn(apply(next, r), n - 1));
+  });
+  // Black's reply in a puzzle to a move that was not checkmate, when white has n more moves. If the move was wrong, the reply
+  // is one that stops the checkmate, and it shows what the move missed: the piece that moved is captured, or else the king gets
+  // away, or else another piece helps it. If the move was right, no reply stops it
+  function escape(pos, missed, n = 0) {
+    const every = all(pos, 'b'), stops = every.filter(m => !mateIn(apply(pos, m), n)), list = stops.length ? stops : every;
+    const runs = list.filter(m => m.id === kingOf(pos).id);
+    return list.find(m => m.takes === missed.id) || runs.find(m => m.takes) || (runs.length ? roomiest(pos, runs) : list[0] || null);
   }
 
   // The child's pieces in a match { pieces: { R: 1, N: 2 }, foe: 'P' }, and a short name for the match
@@ -225,5 +243,5 @@ export const Engine = (() => {
       + name(m.from) + (m.takes ? 'x' : '-') + name(m.to) + (crowned(p, m.to) ? 'Q' : '')
       + (p.side === 'w' && inCheck(next) ? outcome(next, 'b') === 'win' ? '#' : '+' : '');
   };
-  return { PIECES, start, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
+  return { PIECES, start, puzzle, mateIn, escape, at, movesOf, apply, threatened, riskySquares, rngFrom, reply, inCheck, outcome, level, matchId, stepsOf, notation, name, parse, file, rank };
 })();

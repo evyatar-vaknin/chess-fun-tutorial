@@ -14,7 +14,7 @@ A game that teaches chess to young children, around age 5. It is an addition to 
 - A cactus in a pot is a foe that stays still, because a plant cannot walk. It never captures.
 - A black piece can always capture. The computer's black captures whenever it can, and a person who plays black may choose not to. There are black pawns, knights, bishops, rooks, queens and a king.
 - A pawn, white or black, that reaches the last rank becomes a queen. There is no en passant, because a capture on an empty square would confuse a young child.
-- There is only ever one king on the board, a black one, and it is never captured. It moves one step in any direction, never onto an attacked square, and must answer a check. It captures a piece next to it only when no other piece protects it.
+- In a match there is only ever one king on the board, a black one. In the puzzles each side has one, as in real chess. A king is never captured. It moves one step in any direction, never onto an attacked square, and must answer a check. It captures a piece next to it only when no other piece protects it.
 - Draw: when the side to move has no legal move, such as a last pawn blocked by the child's piece, or a king that is not attacked and has nowhere to go. It is not a win and not a loss: the two sides shake hands, there is no star, and undo is offered. A board with only cacti is not a draw, because a cactus never moves.
 - Loss: the child has no pieces left, or has only bishops that cannot reach the colour of a foe that always stays on the other colour. Against a king the game never ends because the pieces are too weak for checkmate. It goes on until checkmate, a draw, or no pieces left.
 
@@ -48,6 +48,20 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - The steps are data in `src/rules/levels.js`. The engine places the foes, and the same match and level always give the same board. A start does not repeat an earlier level of the match, unless there is no other safe one.
 - The engine avoids starts that cannot be won: a foe that a lone bishop can never reach, or pawns, alone or with bishops, that all stand behind a pawn or a cactus, or a start where a foe can capture whatever the child moves first.
 
+## Puzzles
+
+The advanced mode, for the same child later on. It is separate from the matches, in the same game. The pictures at the top of the menu, a pawn and a fallen king, lead from one mode to the other. The king appears twice, with the number 1 or 2: the moves to checkmate.
+
+- Checkmate in one move: sixteen puzzles. There are eight ideas, with two puzzles each: two rooks, the back row, a queen protected by her king, a rook with its king, a pawn that becomes a queen, a queen protected by another piece, scholar's mate with all the pieces on the board, and a knight against a king shut in by its own pieces. All are open from the start.
+- Checkmate in two moves: twenty puzzles, on eight ideas: two pieces against one guard of the back row, two rooks that chase the king, the king that comes closer before the queen or the rook gives checkmate, a pawn that becomes a queen, a queen that chases the king into its own pieces, and two ways of giving up the queen. After the first move black has only one reply, except in the chase, where the same move is checkmate after every reply. Checkmate in three moves or more is not planned, because at this age it would turn into guessing.
+- No text. The first puzzle of each idea opens with a demonstration: inside a yellow frame, the computer plays the checkmate in another position. Then the puzzle appears, and the child's button hops. The eye button shows the demonstration again at any time.
+- In a puzzle of two moves, black replies to a right first move and the child goes on. The puzzle is lost as soon as no checkmate is left in the remaining moves, and it starts again from the first move.
+- Every puzzle has exactly one solution, and the tests check it.
+- A wrong move loses the puzzle, also a stalemate. First black answers in a way that shows what was missed, such as the king getting away or capturing the piece. Then the loss is shown, without the fight, and the same puzzle starts again by itself. A tap starts it sooner. There is no limit on tries and no undo.
+- The first time a puzzle is solved gives a star and an animal. Solving it again gives neither, because the answer is already known.
+- A puzzle is always a person who plays white against the computer, so the two player buttons cannot be changed there.
+- The positions are data in `src/rules/puzzles.js`.
+
 ## Players
 
 - Two round buttons show who plays each side, a person or a computer. The black one is above the board and the white one below it, or at the top left and the bottom right in landscape. A tap changes the player, also in the middle of a game, and the game on the board goes on.
@@ -78,7 +92,7 @@ The menu opens on the levels of the current match, and the two pictures on top l
 - Check: the king's square glows red, an exclamation mark pops up and a sound plays. Checkmate: the king falls over, and the squares around it are crossed out for two seconds before the end. Stalemate crosses them out too.
 - Every game ends with a short cartoon fight that shows who won without words: a white and a black piece, the ones from the last move, fight for two seconds inside a cloud of dust. Then the winner jumps with its arms up and the loser droops. In a draw both are equally tired and shake hands. A tap skips the fight. With the device's reduced-motion setting there is no fight, only the result.
 - A win throws confetti, plays one of a few tunes, and gives one animal for the collection. A new animal comes as long as one of the 40 is missing, and after that they repeat and are counted. The animal button shows the last one and how many were won, and opens the collection, where missing animals are shadows. A win that is undone and repeated gives no second animal.
-- One button opens the menu, and a speaker button turns sounds on and off.
+- One button opens the menu, on the mode that is being played, and a speaker button turns sounds on and off.
 - Undo also takes back the computer's reply. Repeating the same move brings the same reply.
 - Moves are recorded like `Ra1xa5`, with `+` for check and `#` for checkmate, and with replay.
 - Parent settings open with a 3-second press: possible moves, risky squares, number of undos, and reset, which also empties the animal collection.
@@ -119,7 +133,10 @@ Everything in the repository is in English: code, comments, tests, documents, co
 - Pawns with a child. In simulation a lone pawn is a fair game only against pawns and a cactus. After level 1 it almost never beats a bishop, a rook or a queen, it often ends without a win against a knight, and it cannot checkmate the king. Two pawns are still weak against those pieces, and four can win every match.
 - A few random levels of pawns against pawns may have no win, because the pawns end up blocking each other. The twenty fixed levels were all won in simulation.
 
+- Whether a child of 5 understands the demonstrations and the puzzles. Try these before building the next steps of the advanced mode.
+
 ## Later, not built
 
+- The next steps of the advanced mode, in this order: tricks (fork, pin, discovered check), a full game from the regular start with castling, and only then openings.
 - King as the child's piece.
 - Voice recordings by the parent.

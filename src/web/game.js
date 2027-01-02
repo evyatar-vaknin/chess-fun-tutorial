@@ -1,8 +1,9 @@
 // The screen: drawing, input, sounds and saving. The rules themselves live in rules/
 import { HOMES, FOES } from '../rules/levels.js';
+import { PUZZLES } from '../rules/puzzles.js';
 import { Engine } from '../rules/engine.js';
 import { Guide } from '../rules/guide.js';
-import { STAR, pieceArt, groupArt, foeArt, animalArt, ICON } from './art.js';
+import { STAR, pieceArt, blackArt, groupArt, foeArt, animalArt, ICON } from './art.js';
 import { FIGHT_MS, fightArt, resultArt } from './fight.js';
 import { ANIMALS, pickAnimal, throwConfetti, stopConfetti } from './prizes.js';
 
@@ -17,7 +18,8 @@ const START = { pieces: { R: 1 }, foe: 'P' };
 // version changes when the saved stars no longer fit the levels. level counts from 0, and the one after the last step is
 // random. layout is the seed that rebuilds a random level. animals are the prizes, one for each win, in the order they were won.
 // players are who plays each side. Two computers are the demo, which is never saved
-const save = { version: 7, match: copy(START), level: 0, layout: '', done: [], animals: [], players: { ...PLAYERS }, settings: { ...DEFAULTS }, game: null };
+// puzzle is the number of the open puzzle, counted from 0, or null in the regular game. Its star is saved in done, like those of the levels
+const save = { version: 7, match: copy(START), level: 0, layout: '', done: [], animals: [], players: { ...PLAYERS }, settings: { ...DEFAULTS }, puzzle: null, game: null };
 const stepCount = match => Engine.stepsOf(match).length;
 const isMatch = m => !!m && FOES.some(f => f.id === m.foe) && !!m.pieces && Object.keys(HOMES).some(t => m.pieces[t]);
 try {
@@ -32,6 +34,7 @@ try {
     }
     const gone = { 5: /-(Kx?|P):/, 6: /-Kx?:/, 7: /^$/ }[s.version];      // In version 6 the levels against pawns changed too
     if (gone && Array.isArray(s.done)) save.done = s.done.filter(id => !gone.test(id));
+    if (PUZZLES[s.puzzle]) { save.puzzle = s.puzzle; save.game = s.game || null; }
     if (Array.isArray(s.animals)) save.animals = s.animals.filter(a => ANIMALS.includes(a));
     if (s.players && [s.players.w, s.players.b].includes('person')) {
       for (const side of ['w', 'b']) save.players[side] = s.players[side] === 'person' ? 'person' : 'computer';
@@ -82,7 +85,7 @@ function hush() {
 }
 
 /* ---------- Game state ---------- */
-let menu = null, draft;                      // The open menu screen: 'pieces', 'foe', 'levels' or 'animals'. null when the menu is closed
+let menu = null, draft;                      // The open menu screen: 'pieces', 'foe', 'levels', 'mate1', 'mate2' or 'animals'. null when the menu is closed
                                              // draft is the match being chosen. The running game changes only when a level starts
 let seed, plies, undosUsed, selected, bulb, busy, view, pending = null;
 // plies[i] = { side, move, text, pos }, where pos is the position after the move
@@ -92,9 +95,15 @@ let prize;                                   // The animal won in this game. One
 // The demo: the computer plays both sides and the child only watches. null when it is off, and otherwise { level, layout, mine },
 // where mine is the child's own game, which comes back at the end. Nothing in the demo is saved
 let demo = null;
+let showing = false;                         // The demonstration before a puzzle: the computer plays the solution of another position, and then it is the child's turn
+const inPuzzle = () => save.puzzle !== null;
 const posAt = i => i < 0 ? first : plies[i].pos;
 const live = () => posAt(plies.length - 1);
-const resultAt = i => Engine.outcome(posAt(i), i >= 0 && plies[i].side === 'w' ? 'b' : 'w');      // 'win', 'loss', 'draw' or null
+const outcomeAt = i => Engine.outcome(posAt(i), i >= 0 && plies[i].side === 'w' ? 'b' : 'w');      // 'win', 'loss', 'draw' or null
+// A puzzle is lost in a stalemate, or when black's reply leaves no checkmate in the moves that are left
+const movesLeft = i => PUZZLES[save.puzzle].moves - Math.ceil((i + 1) / 2);       // After move i
+const resultAt = i => inPuzzle() && i >= 0 && outcomeAt(i) !== 'win'
+  && (outcomeAt(i) || plies[i].side === 'b' && !Engine.mateIn(posAt(i), movesLeft(i))) ? 'loss' : outcomeAt(i);
 const result = () => resultAt(plies.length - 1);
 // The next step of the turn (the computer's reply, the ending). There is never more than one.
 // The timer only decides when. If the browser froze it in the background, runPending finishes the turn without it
@@ -114,7 +123,7 @@ const stopTimers = () => { if (pending) clearTimeout(pending.timer); pending = n
 
 function newGame(match, level, layout) {
   stopTimers(); stopConfetti();
-  menu = null;
+  menu = null; showing = false; save.puzzle = null;
   const random = level >= stepCount(match);
   save.layout = random ? layout || Math.random().toString(36).slice(2) : '';
   save.match = copy(match); save.level = level; save.game = null; store();
@@ -122,8 +131,11 @@ function newGame(match, level, layout) {
   if (isComputer('w')) goOn(1000);
 }
 function setUp(level, layout) {
+  setBoard(Engine.level(save.match, level, layout));
+}
+function setBoard(made) {
   seed = Math.random().toString(36).slice(2);
-  first = Engine.start(Engine.level(save.match, level, layout));
+  first = Engine.start(made);
   plies = []; undosUsed = 0; selected = null; bulb = false; view = null; prize = null;
   buildPieces(); render();
 }
@@ -131,7 +143,7 @@ function setUp(level, layout) {
 // Who moves after move i: white starts, and black's turn is skipped when it has nothing to move
 const turnAfter = i => i >= 0 && plies[i].side === 'w' && !plies[i].skip ? 'b' : 'w';
 const turn = () => turnAfter(plies.length - 1);
-const isComputer = side => !!demo || save.players[side] === 'computer';
+const isComputer = side => inPuzzle() ? showing || side === 'b' : !!demo || save.players[side] === 'computer';
 const twoPeople = () => !isComputer('w') && !isComputer('b');
 // The people have to wait: a move is still running, or it is the computer's turn
 const waiting = () => busy || !result() && isComputer(turn());
@@ -145,6 +157,7 @@ function makeMove(m) {
   const check = side === 'w' && Engine.inCheck(pos), rival = isComputer(side) && (side === 'b' || !demo);
   play(check ? 'check' : m.takes ? rival ? 'eaten' : 'take' : side === 'b' ? 'foe' : 'move');
   render();
+  if (inPuzzle() && result() !== 'win') return puzzleOn(m, side, check);
   if (result()) {                            // Time to see why there is no move
     const long = side === 'w' && (result() === 'draw' || pos.some(p => p.type === 'K'));
     return later(finish, long ? 2200 : side === 'w' ? 600 : m.takes ? 700 : 340);
@@ -173,6 +186,47 @@ function pickWhite() {
   play('pick'); render();
   later(() => makeMove(m), 900);
 }
+
+/* ---------- The puzzles ---------- */
+// A puzzle that opens an idea starts with its demonstration
+function newPuzzle(n, show = PUZZLES[n].first) {
+  stopTimers(); stopConfetti();
+  menu = null; save.puzzle = n; save.game = null; store();
+  if (show) showIdea(); else openPuzzle();
+}
+function openPuzzle() {
+  stopTimers(); showing = false;
+  setBoard(Engine.puzzle(PUZZLES[save.puzzle]));
+}
+// The idea on a position of its own: the computer plays it until checkmate, and the puzzle takes its place.
+// It plays in the same two steps as the child: first the piece is picked, with its marks on the board, and then it moves
+function showIdea() {
+  stopTimers(); stopConfetti();
+  const { show } = PUZZLES[save.puzzle];
+  showing = true;
+  setBoard(Engine.puzzle(show));
+  showMove(1000);
+}
+function showMove(ms) {
+  const pos = live(), move = PUZZLES[save.puzzle].show.move.split(' ')[plies.length / 2];
+  const m = Engine.movesOf(pos, Engine.at(pos, Engine.parse(move))).find(x => x.to === Engine.parse(move.slice(2)));
+  later(() => {
+    busy = false;
+    selected = m.id;
+    play('pick'); render();
+    later(() => makeMove(m), 1100);
+  }, ms);
+}
+// Not checkmate yet: black replies. After a right move in a puzzle of two moves the child goes on. After a wrong one
+// the reply shows what was missed, such as the way out for the king, and then the puzzle is lost.
+// There is no fight, and the same puzzle starts again by itself, so that the next try comes quickly
+const LOSS_MS = 2500;
+function puzzleOn(m, side, check) {
+  if (side === 'b' && !result()) return showing ? showMove(900) : goOn(340);
+  const reply = side === 'w' && !result() ? Engine.escape(live(), m, movesLeft(plies.length - 1)) : null;
+  later(reply ? () => makeMove(reply) : showResult, reply ? check ? 1300 : 650 : side === 'w' ? 2200 : 1400);
+}
+
 // A tap on a player changes a person to the computer and back. The game on the board goes on, and two computers are the demo
 function changePlayer(side) {
   const other = side === 'w' ? 'b' : 'w';
@@ -188,7 +242,11 @@ function changePlayer(side) {
 }
 // The end: the prize is saved at once, then the two sides fight, and then the result is shown
 function finish() {
-  if (result() === 'win' && !demo && !plies.some(p => p.unusual)) {
+  if (showing) { openPuzzle(); return play('pick'); }
+  if (inPuzzle()) {                          // The answer is known after the first time, so only then there is an animal
+    const id = puzzleId(save.puzzle);
+    if (!save.done.includes(id)) { save.done.push(id); save.animals.push(prize = pickAnimal(save.animals)); store(); }
+  } else if (result() === 'win' && !demo && !plies.some(p => p.unusual)) {
     const id = starId(save.match, save.level);
     if (save.level < stepCount(save.match) && !save.done.includes(id)) save.done.push(id);
     if (!prize) save.animals.push(prize = pickAnimal(save.animals));
@@ -206,6 +264,7 @@ function showResult() {
   if (personWon()) throwConfetti();
   render();
   if (demo) later(demoNext, 3500);
+  else if (inPuzzle() && !personWon()) later(openPuzzle, LOSS_MS);
 }
 
 /* ---------- The demo ---------- */
@@ -254,13 +313,22 @@ async function stayAwake() {
 // In a draw nobody was captured in the end, so it is a piece that is still on the board
 function fighterOf(side) {
   const pos = live(), before = posAt(plies.length - 2), last = plies.at(-1).move;
+  const king = pos.find(p => p.type === 'K' && p.side === side);
   const taken = result() === 'draw' ? null : before.find(p => !pos.some(x => x.id === p.id));
-  return [pos.find(p => p.id === last.id), pos.find(p => p.type === 'K'), taken, ...pos.filter(p => p.type !== 'C'), ...first].find(p => p && p.side === side);
+  const tried = inPuzzle() && plies.length > 1 && first.find(p => p.id === plies.at(-2).move.id);      // The piece that the child moved, also after it was captured
+  return [pos.find(p => p.id === last.id), tried, king, taken, ...pos.filter(p => p.type !== 'C'), ...first].find(p => p && p.side === side);
 }
 const starId = (match, level) => Engine.matchId(match) + ':' + (level + 1);
-const again = () => newGame(save.match, save.level, save.layout);
-// The next level, and after the last step a new random level every time
-const nextLevel = () => newGame(save.match, Math.min(save.level + 1, stepCount(save.match)));
+const puzzleId = n => 'mate:' + PUZZLES[n].id;
+const again = () => inPuzzle() ? newPuzzle(save.puzzle, false) : newGame(save.match, save.level, save.layout);
+// The next level, and after the last step a new random level every time. After the last puzzle of a kind the menu shows its stars
+function nextLevel() {
+  if (!inPuzzle()) return newGame(save.match, Math.min(save.level + 1, stepCount(save.match)));
+  const { moves } = PUZZLES[save.puzzle], next = PUZZLES[save.puzzle + 1];
+  if (next && next.moves === moves) return newPuzzle(save.puzzle + 1);
+  again(); openMenu(puzzleMenu());
+}
+const puzzleMenu = () => 'mate' + PUZZLES[save.puzzle].moves;
 const undoLimit = () => save.settings.undo === 'inf' ? Infinity : +save.settings.undo;
 // Undo goes back to the last turn of a person: against the computer it takes back its reply too, and between two people one move
 function undoTarget() {
@@ -318,8 +386,8 @@ function render() {
   }
   // Check: the king's square glows and an exclamation mark pops up. Checkmate: the king falls over, as on a real board.
   // Checkmate and stalemate also cross out the squares around the king
-  const king = pos.find(p => p.type === 'K'), check = Engine.inCheck(pos);
-  const stuck = !!king && ['win', 'draw'].includes(resultAt(idx));
+  const king = pos.find(p => p.type === 'K' && p.side === 'b'), check = Engine.inCheck(pos);
+  const stuck = !!king && ['win', 'draw'].includes(outcomeAt(idx));
   if (king) {
     sprites[king.id].classList.toggle('check', check);
     sprites[king.id].classList.toggle('mated', check && stuck);
@@ -344,12 +412,16 @@ function render() {
   // In the demo only the stop button and the sound button are left
   document.body.classList.toggle('demo', !!demo);
   $('btnStop').hidden = !demo;
+  document.body.classList.toggle('showing', showing);
+  $('btnShow').hidden = !inPuzzle();
+  $('btnShow').disabled = showing;
+  $('btnWhite').disabled = $('btnBlack').disabled = inPuzzle();       // A puzzle is always the child against the computer
   // The two players. The one whose turn it is hops once and has a yellow ring, and between two people its pieces hop too
   for (const [side, id, color] of [['w', 'btnWhite', 'White'], ['b', 'btnBlack', 'Black']]) {
     const el = $(id), now = view === null && !over && turn() === side, who = isComputer(side) ? 'computer' : 'person';
     if (el.dataset.who !== who) { el.dataset.who = who; el.innerHTML = ICON[who]; }
     el.classList.toggle('active', now);
-    el.setAttribute('aria-label', `${color}: ${who}${now ? ', to move' : ''}. Tap to change`);
+    el.setAttribute('aria-label', `${color}: ${who}${now ? ', to move' : ''}${inPuzzle() ? '' : '. Tap to change'}`);
     board.classList.toggle('hop-' + side, now && twoPeople());
   }
 
@@ -372,6 +444,16 @@ function render() {
     const box = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids); return d; };
     const foe = FOES.find(f => f.id === draft.foe);
     const mine = Object.keys(HOMES).flatMap(t => Array(draft.pieces[t] || 0).fill(t));
+    // The regular game and the two kinds of puzzles lead to each other. The number is the moves to checkmate
+    const mate = n => blackArt('K') + `<span class="badge">${n}</span>`;
+    const modes = () => box('modes', ...[['levels', pieceArt('P'), 'The game'], ['mate1', mate(1), 'Checkmate in one move'],
+      ['mate2', mate(2), 'Checkmate in two moves']].map(([screen, art, label]) => button('mode ' + screen + (menu === screen ? ' main' : ''), art, label, go(screen))));
+    const grid = (count, here, id, label, fn) => Array.from({ length: count }, (_, i) => button('lvl' + (i === here ? ' now' : ''),
+      (i + 1) + (save.done.includes(id(i)) ? `<svg class="star" viewBox="0 0 24 24">${STAR}</svg>` : ''), `${label} ${i + 1}`, () => fn(i)));
+    const puzzles = moves => {
+      const from = PUZZLES.findIndex(p => p.moves === moves), count = PUZZLES.filter(p => p.moves === moves).length;
+      return [modes(), box('levels', ...grid(count, inPuzzle() ? save.puzzle - from : -1, i => puzzleId(from + i), 'Puzzle', i => newPuzzle(from + i)))];
+    };
     const screens = {
       // Each tap adds a piece, and after the maximum it goes back to zero
       pieces: () => {
@@ -390,16 +472,17 @@ function render() {
           () => { draft.foe = f.id; go('levels')(); }))),
         button('back', ICON.back, 'Back to my pieces', go('pieces'))],
       levels: () => {
-        const steps = stepCount(draft), here = Engine.matchId(draft) === Engine.matchId(save.match) ? save.level : -1;
+        const steps = stepCount(draft), here = !inPuzzle() && Engine.matchId(draft) === Engine.matchId(save.match) ? save.level : -1;
         return [
+          modes(),
           box('match',
             button('chip', mine.map(pieceArt).join(''), 'Change my pieces', go('pieces')),
             button('chip foe', foeArt(foe.as), 'Change the foe', go('foe'))),
-          box('levels', ...Array.from({ length: steps }, (_, i) => button('lvl' + (i === here ? ' now' : ''),
-            (i + 1) + (save.done.includes(starId(draft, i)) ? `<svg class="star" viewBox="0 0 24 24">${STAR}</svg>` : ''),
-            'Level ' + (i + 1), () => newGame(draft, i))),
+          box('levels', ...grid(steps, here, i => starId(draft, i), 'Level', i => newGame(draft, i)),
           button('lvl dice' + (here === steps ? ' now' : ''), ICON.dice, 'Random level', () => newGame(draft, steps)))];
       },
+      mate1: () => puzzles(1),
+      mate2: () => puzzles(2),
       // Every animal has a place, and one that was not won yet is a shadow
       animals: () => [box('animals', ...ANIMALS.map(a => {
         const n = save.animals.filter(x => x === a).length, el = box('animal' + (n ? '' : ' missing') + (n && a === save.animals.at(-1) ? ' now' : ''));
@@ -407,12 +490,12 @@ function render() {
         return el;
       }))],
     };
-    $('menu').setAttribute('aria-label', menu === 'animals' ? 'My animals' : 'Choose pieces, foe and level');
+    $('menu').setAttribute('aria-label', menu === 'animals' ? 'My animals' : menu.startsWith('mate') ? 'Choose a puzzle' : 'Choose pieces, foe and level');
     $('screen').className = 'at-' + menu;
     $('screen').replaceChildren(...screens[menu]());
   }
   const lim = undoLimit();
-  $('btnUndo').hidden = lim === 0;
+  $('btnUndo').hidden = lim === 0 || inPuzzle();       // In a puzzle a wrong move loses
   $('btnUndo').disabled = !canUndo();
   $('btnUndo').innerHTML = ICON.undo + (lim === 3 ? `<span class="badge">${Math.max(0, lim - undosUsed)}</span>` : '');
   $('btnAgain').disabled = !plies.length;
@@ -427,7 +510,7 @@ function render() {
     const white = fighterOf('w'), black = fighterOf('b');
     const art = fighting ? fightArt(white, black) : resultArt(over, white, black, prize);
     if (art !== endArt) $('endPic').innerHTML = endArt = art;        // Drawing it again would restart the animation
-    const btns = demo ? [] : personWon()
+    const btns = demo || inPuzzle() && !personWon() ? [] : personWon()
       ? [['again', again], ['next', nextLevel, 'main']]
       : [...(canUndo() ? [['undo', undo, 'main']] : []), ['again', again]];
     const label = { again: 'Again', next: 'Next level', undo: 'Undo move' };
@@ -479,8 +562,7 @@ function squareAt(e) {
   return f < 0 || f > 7 || k < 0 || k > 7 ? -1 : k * 8 + f;
 }
 // The pieces cannot be moved in the demo. A touch shows where to stop it
-function pointAtStop() {
-  const el = $('btnStop');
+function point(el) {
   el.classList.remove('point'); void el.offsetWidth; el.classList.add('point');
 }
 function tryMove(sq) {
@@ -492,7 +574,7 @@ board.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (drag && !e.isPrimary) return;                         // Another finger or a palm, while a piece is held
   if (pending && Date.now() > pending.due + 400) runPending();      // The timer should have fired by now
-  if (demo) return pointAtStop();
+  if (demo) return point($('btnStop'));
   if (view !== null) return setView(plies.length - 1);     // Touching the board leaves the replay and returns to the game
   if (waiting() || result()) return;
   const sq = squareAt(e), here = Engine.at(live(), sq);
@@ -549,15 +631,17 @@ addEventListener('pagehide', leave);
 addEventListener('pageshow', comeBack);
 addEventListener('focus', () => { if (pending && Date.now() > pending.due + 400) comeBack(); });
 
-// A tap skips the fight
-$('end').addEventListener('click', () => { if (fighting) { hush(); runPending(); } });
+// A tap skips the fight, and after a lost puzzle it starts the next try at once
+$('end').addEventListener('click', () => { if (fighting) hush(); if (fighting || inPuzzle() && result() === 'loss') runPending(); });
 
 $('btnMenu').innerHTML = ICON.menu;
-$('btnMenu').onclick = () => { menu = 'levels'; draft = copy(save.match); play('pick'); render(); };
+const openMenu = screen => { menu = screen; draft = copy(save.match); play('pick'); render(); };
+$('btnMenu').onclick = () => openMenu(inPuzzle() ? puzzleMenu() : 'levels');
 $('btnStop').innerHTML = ICON.stop; $('btnStop').onclick = stopDemo;
 $('btnWhite').onclick = () => changePlayer('w');
 $('btnBlack').onclick = () => changePlayer('b');
-$('btnAnimals').onclick = () => { menu = 'animals'; draft = copy(save.match); play('pick'); render(); };
+$('btnAnimals').onclick = () => openMenu('animals');
+$('btnShow').innerHTML = ICON.eye; $('btnShow').onclick = showIdea;
 $('menuClose').innerHTML = ICON.close; $('menuClose').onclick = () => { menu = null; render(); };
 $('btnSound').onclick = () => { save.settings.sound = !save.settings.sound; store(); play('pick'); render(); };
 $('btnUndo').onclick = undo;

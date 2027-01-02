@@ -8,6 +8,7 @@ A browser game that teaches chess to young children, with the pieces and the foe
 | Path | Content |
 |---|---|
 | `src/rules/levels.js` | The pieces, the foes and the steps of difficulty, data only |
+| `src/rules/puzzles.js` | The checkmate puzzles of the advanced mode, data only |
 | `src/rules/engine.js` | The rules, the levels' starts and the computer's replies, no screen |
 | `src/rules/think.js` | How the computer looks ahead and chooses a move |
 | `src/rules/guide.js` | How the computer plays the child's side in the demo |
